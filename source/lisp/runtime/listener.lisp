@@ -19,11 +19,11 @@
 ;;; Read all that is in some text.
 ;;;
 ;;;     text     what has been typed
-;;;     Returns  a list of the forms, or MORE if the last isn't finished
+;;;     Returns  a list of (form . its text), or MORE if the last isn't finished
 (defun %read-forms (text)
   (handler-case
       (let ((*text* text) (*at* 0) (forms nil))
-        (%while (%skip) (push (%read) forms))
+        (%while (%skip) (let* ((from *at*) (form (%read))) (push (cons form (%part text from (min *at* (%size text)))) forms)))
         (nreverse forms))
     (end-of-text () 'more)))
 
@@ -51,8 +51,9 @@
     (unless (eq *package* (find-package "CL-USER")) (princ (package-name *package*)))
     (princ "> ")
     (handler-case
-        (dolist (form (%read-from-user))
-          (let ((values (multiple-value-list (eval form))))
+        (dolist (x (%read-from-user))
+          (let ((values (%noting-errors (multiple-value-list (eval (car x))))))
+            (%keep-source (car x) (cdr x))
             (fresh-line)
             (dolist (v values) (print v))
             (setq *** **) (setq ** *) (setq * (car values))))

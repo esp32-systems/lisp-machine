@@ -1045,6 +1045,22 @@ static void _InterruptThread(int n,uint32_t function) {
     t->pc = *_At(function);
 }
 
+/**
+ * @brief      What a word of this thread's stack is, counted from the last to be put there
+ *
+ * @return     0 there is no such word, 1 a Lisp value, 2 a place in the code, 3 one in the stack, or 4 for the
+ *             place that a function which apply called goes back to
+ */
+static int _StackKind(uint32_t n) {
+    if (n >= (stackTop - x[SP]) / 4) return 0;
+    const uint32_t v = _At(x[SP])[n];
+    if (v == threadMemory[THREAD_KERNEL + K_APPLIED]) return 4;
+    if (v == KER_NIL || (v & 1) != 0) return 1;
+    if (v - KER_CODE < KER_CODE_SIZE) return 2;
+    if (v - stackBase <= KER_STACK_SIZE) return 3;
+    return (_IsNew(v & ~7u) || _IsOld(v & ~7u) || (v & 7) == 2) ? 1 : 3;            // (Anything else is an address of C's)
+}
+
 static void _FirstThread(void) {
     for (int i = 0;i < MAX_THREADS;i++) threads[i].isUsed = threads[i].isAsleep = false;
     threads[0].isUsed = true;thisThread = 0;
@@ -1135,6 +1151,10 @@ static void _KService(void) {
             x[A0] = _FloatText(a[0]);break;
         case 25:
             x[A0] = _ReadFloat(a[0]);break;
+        case 28:
+            x[A0] = (_StackKind(a[0] >> 1) == 1) ? _At(x[SP])[a[0] >> 1] : KER_NIL;break;
+        case 29:
+            x[A0] = (uint32_t)_StackKind(a[0] >> 1) << 1 | 1;break;
         case 27:
             _InterruptThread((int32_t)a[0] >> 1,a[1]);break;
         case 26:

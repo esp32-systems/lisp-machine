@@ -54,15 +54,40 @@
          (eval (macroexpand-1 x)))
         (t (funcall (%install (compile-form 'eval nil (list x)))))))
 
+;;; Keep the text of a definition, for the editor. A name can have several, as its methods are apart. Under %source in its properties
+;;; there is a list of ((definer . qualifiers and parameters) . text).
+;;;
+;;;     form  what was read
+;;;     text  what it was read from
+(defun %keep-source (form text)
+  (when (and (consp form) (consp (cdr form)) (symbolp (car form)))
+    (let ((definer (symbol-name (car form))) (name (cadr form)))
+      (when (and (> (length definer) 3) (string= (%part definer 0 3) "DEF"))
+        (when (consp name) (setq name (if (eq (car name) 'setf) (cadr name) (car name))))
+        (when (and name (symbolp name))
+          (let* ((key (if (eq (car form) 'defmethod) (%shown (list (cadr form) (caddr form) (if (listp (caddr form)) nil (cadddr form))) t) definer))
+                 (l (get name '%source)) (was (dolist (x l nil) (when (string= (car x) key) (return x)))))
+            (if was (rplacd was text) (%put name '%source (cons (cons key text) l)))))))))
+
+;;; Read everything in some text, and run it.
+;;;
+;;;     text     the text
+;;;     Returns  the value of the last form
+(defun %load-text (text)
+  (let ((*text* text) (*at* 0) (value nil))
+    (%while (%skip)
+      (let* ((from *at*) (form (%read)))
+        (setq value (eval form))
+        (%keep-source form (%part *text* from (min *at* (%size *text*))))))
+    value))
+
 ;;; Read a file of Lisp, and run its forms. They are read one at a time, as in-package changes how the next is
 ;;; read. The package is put back afterwards.
 ;;;
 ;;;     name     the file
 ;;;     Returns  T
 (defun load (name)
-  (let ((*package* *package*) (*text* (read-file name)) (*at* 0))
-    (%while (%skip) (eval (%read)))
-    t))
+  (let ((*package* *package*)) (%load-text (read-file name)) t))
 
 ;;; How the compiler sees (%named-lambda name parameters form ...) : a lambda that knows its name.
 (define-analyser %named-lambda (x scope) (list 'lambda (analyse-function (cadr x) (caddr x) (cdddr x) scope)))

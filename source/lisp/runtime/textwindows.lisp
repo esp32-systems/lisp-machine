@@ -159,6 +159,9 @@
 (defmethod view-pressed ((w text-view) row column button)
   (when (eq button :right) (let ((items (window-menu w))) (when items (show-menu items)))))
 
+;;; What was cut or copied last.
+(defvar *clipboard* "")
+
 ;;; Windows to print to
 
 ;;; A window with a stream. lines has what has been printed, the last line first, and line is the one that isn't finished, of which
@@ -350,6 +353,7 @@
                (:page-up (scroll-to w (- (text-view-top w) (view-height w) -2))) (:page-down (scroll-to w (+ (text-view-top w) (view-height w) -2)))
                (#\Escape (%set-typed w ""))
                (#\Tab (%complete w))
+               (:f6 (show-error))
                ((:scroll-lock :pause) (stop-thread (listener-thread w)))
                (t (when (and (characterp key) (>= (char-code key) 32)) (type-text w (string key)))))))))
 
@@ -375,6 +379,8 @@
   (list (cons "Stop what is running   Ctrl C" (lambda () (stop-thread (listener-thread w))))
         (cons "Paste   Ctrl V" (lambda () (type-text w *clipboard*)))
         (cons "Clear   Ctrl L" (lambda () (empty-window w)))
+        (cons "Where it went wrong   F6" #'show-error)
+        (cons "Look at the last value" (lambda () (inspect *)))
         nil
         (cons "Another listener" #'open-listener)))
 
@@ -420,5 +426,3 @@
 ;;;     w  the listener
 (defmethod window-restarted ((w listener)) (setf (listener-thread w) nil) (%start-listener w))
 
-;;; What was cut or copied last.
-(defvar *clipboard* "")

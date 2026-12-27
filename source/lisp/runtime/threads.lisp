@@ -53,7 +53,7 @@
     (without-interrupts
       (let ((id (%service 12
                           (lambda ()
-                            (handler-case (catch '%stop (%set-slot x 3 (funcall f)))
+                            (handler-case (%noting-errors (catch '%stop (%set-slot x 3 (funcall f))))
                               (error (c) (%set-slot x 4 c) (format t "~%Error in the thread ~a : ~a~%" name (report c))))
                             (let ((id (thread-id x))) (%forget-thread x) (%service 14 id nil nil)))
                           nil nil)))

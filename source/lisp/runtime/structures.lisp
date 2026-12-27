@@ -175,6 +175,15 @@
              (mapcan (lambda (x) (list " " (%shown x t))) (condition-things c))))
     (t (%shown c nil))))
 
+;;; A function of a condition that is called when an error reaches a listener, or ends a thread, before anything is undone. Or NIL.
+(defvar *note-error* nil)
+
+;;; Do something, and if there is an error that it doesn't handle, note where, before anything is undone.
+;;;
+;;;     body  what to do
+(defmacro %noting-errors (&rest body)
+  `(let ((*handlers* (append (list (cons 'error (lambda (c) (when *note-error* (funcall *note-error* c))))) *handlers*))) ,@body))
+
 ;;; Report an error. If nothing handles it, it goes to *debugger*, and if there is none Lisp ends.
 ;;;
 ;;;     what    text, which can have ~a and the rest in it, or a condition, or the name of a type of condition

@@ -623,7 +623,7 @@
 ;;;
 ;;;     f  what to do, with no arguments
 (defun %safely (f)
-  (handler-case (funcall f) (error (c) (setq *grab* nil) (%device 12 0 0 0 0) (notify (report c)))))
+  (handler-case (%noting-errors (funcall f)) (error (c) (setq *grab* nil) (%device 12 0 0 0 0) (notify (report c)))))
 
 ;;; The thread that everything here happens in : it takes events until the machine stops, and between them lets the windows show what
 ;;; has changed.
