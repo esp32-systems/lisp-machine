@@ -65,7 +65,9 @@
 ### 5. The runtime
 
 - [ ] The kernel on the board, running the same world as the PC.
-- [ ] The collector, numbers, strings, packages, conditions, multiple values, a simple CLOS, threads on core 0.
+- [x] The collector, numbers, strings, multiple values, structures, conditions, and compiling while it runs (`eval`, `defun`, `load`).
+- [ ] The rest of the usual functions : `format`, `loop`, sequences, streams, `let*` and `defun` with documentation, and so on.
+- [ ] Packages, a simple CLOS, and threads on core 0.
 - [ ] **Done when** our tests and a chosen part of the ANSI tests pass, also with the collector run at every chance.
 
 ### 6. The listener
@@ -94,4 +96,5 @@ Full ANSI, the full metaobject protocol, Lisp on core 1, and running the CADR's 
 - More than four values from `values`, and more than four kept by `unwind-protect`.
 - `incf`, `push` and the others work out their place twice.
 - Floats print with six places, whatever they need.
+- Fractions. `(/ 1 4)` is 0.25.
 - **16 bit on the board.** The owner asked for it, and the hardware wouldn't : `hardware.md`. It is 24 bit instead, everywhere. A board with a version 3 chip might do it.

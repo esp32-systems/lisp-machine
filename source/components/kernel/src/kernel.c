@@ -16,10 +16,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <setjmp.h>
 #include "kernel_module.h"
 #include "riscv_module.h"
 
-enum { RA = 1,SP = 2,T0 = 5,T1 = 6,T2 = 7,S0 = 8,S1 = 9,A0 = 10,A1 = 11,A4 = 14,A5 = 15,A7 = 17,S2 = 18,S3 = 19,S4 = 20,S5 = 21 };
+enum { RA = 1,SP = 2,T0 = 5,T1 = 6,T2 = 7,S0 = 8,S1 = 9,A0 = 10,A1 = 11,A2 = 12,A3 = 13,A4 = 14,A5 = 15,A7 = 17,S2 = 18,S3 = 19,S4 = 20,S5 = 21 };
 static uint32_t *x;                                                                 // The registers
 static uint32_t *pc;                                                                // Where to go on from. Set it to go somewhere else
 
@@ -47,6 +48,7 @@ static uint32_t half;                                                           
 static uint32_t oldNext;                                                            // The next free address in it
 static uint32_t codeEnd;
 static uint32_t root;
+static uint32_t handler;                                                            // The Lisp function that errors go to, or 0
 static bool isAlways = false;
 
 static inline bool _IsNew(uint32_t a) { return a - newBase < KER_NEW_SIZE; }
@@ -207,7 +209,7 @@ static void _Roots(void) {
         bindings[i].symbol = _Copy(bindings[i].symbol);
         bindings[i].value = _Copy(bindings[i].value);
     }
-    root = _Copy(root);
+    root = _Copy(root);handler = _Copy(handler);
 }
 
 static void _Fatal(const char *text) { printf("%s\n",text);_End(3); }
@@ -281,15 +283,35 @@ static void _Name(uint32_t v) {
     else printf("<%08X>",(unsigned)v);
 }
 
+static jmp_buf again;                                                               // Back to running compiled code
+static uint32_t expected = 0;                                                       // The type that was wanted, if that was the mistake
+static uint32_t stackLimit;
+
+static uint32_t _MakeString(const char *text) {
+    const uint32_t header = (uint32_t)strlen(text) << 8 | T_STRING << 3 | 6,at = _Allocate(_Bytes(header));
+    uint32_t *p = _At(at);
+    p[_Bytes(header) / 4 - 1] = 0;p[0] = header;
+    memcpy(p + 1,text,strlen(text));
+    return at + 4;
+}
+
 /**
- * @brief      Say what went wrong and where, and stop. It becomes a call of the debugger later on.
+ * @brief      Something went wrong. Call Lisp's function for that, as (function text value type where).
+ *             Before there is one, say what and where, and stop.
  */
 static void _Error(const char *what,uint32_t v) {
-    printf("Error : %s ",what);_Name(v);
-    printf(", in ");
-    uint32_t f = ((x[S0] & 7) == 4) ? _At(x[S0])[1] : 1;
+    uint32_t f = ((x[S0] & 7) == 4) ? _At(x[S0])[1] : KER_NIL;
     if ((f & 7) == 4 && _Type(*_At(f - 4)) == T_FUNCTION) f = _At(f)[1];            // A closure's is in the function that it was made from
-    _Name(f);printf("\n");
+    if (handler != 0) {
+        x[A1] = v;x[A2] = (expected == 0) ? KER_NIL : expected;x[A3] = f;
+        x[A0] = KER_NIL;expected = 0;
+        x[A0] = _MakeString(what);                                                  // (May collect, which moves the others)
+        x[T0] = handler;x[A7] = 4;*pc = *_At(handler);
+        longjmp(again,1);
+    }
+    printf("Error : %s ",what);_Name(v);
+    if (expected != 0) { printf(", not a ");_Name(expected); }
+    printf(", in ");_Name(f);printf("\n");
     _End(2);
 }
 
@@ -302,7 +324,11 @@ static void _KAllocate(void) {
 }
 
 static void _KArguments(void) { x[S0] = x[T0];_Error("wrong number of arguments,",(x[A7] << 1) | 1); }
-static void _KPoll(void) { if (x[SP] < threadMemory[0]) _Error("the stack is full, at",(x[SP] << 1) | 1); }
+static void _KPoll(void) {
+    if (x[SP] >= threadMemory[0]) return;
+    if (threadMemory[0] == stackLimit) threadMemory[0] -= 3072;                     // Some more for dealing with it, until something is thrown
+    _Error("the stack is full",KER_NIL);
+}
 
 static void _KCatch(void) {
     if (catchCount == MAX_CATCHES) _Error("too many catches",1);
@@ -330,6 +356,7 @@ static void _Throw(uint32_t tag) {
     while (catches[catchCount - 1].isPending || (catches[catchCount - 1].tag != tag && catches[catchCount - 1].tag != KER_UNBOUND)) catchCount--;
     CATCH *c = &catches[catchCount - 1];
     _Unbind(c->bindings);
+    threadMemory[0] = stackLimit;
     x[SP] = c->sp;x[S0] = c->s0;*pc = c->ra;x[T1] = 1;
     if (c->tag == tag) { catchCount--;return; }
     c->isPending = true;c->thrown = tag;c->count = x[A7];
@@ -375,8 +402,8 @@ static void _KRest(void) {
     x[A0] = list;
 }
 
-static void _KTypeError(void) { printf("wanted a ");_Name(x[A1]);printf(". ");_Error("wrong type :",x[A0]); }
-static void _KUnbound(void) { _Error("no value :",x[A0]); }
+static void _KTypeError(void) { expected = x[A1];_Error("the wrong type",x[A0]); }
+static void _KUnbound(void) { _Error("there is no value for",x[A0]); }
 
 // *******************************************************************************************
 //
@@ -471,7 +498,7 @@ static void _Divide(BIG *a,BIG *b,BIG *q) {
     q->count = a->count;
     if (b->count == 1 || (b->count == 2 && b->digits[1] == 0)) {
         uint64_t left = 0;
-        if (b->digits[0] == 0) _Error("division by",1);
+        if (b->digits[0] == 0) _Error("division by 0",KER_NIL);
         for (int i = a->count - 1;i >= 0;i--) {
             left = left << 32 | a->digits[i];
             q->digits[i] = left / b->digits[0];left %= b->digits[0];
@@ -608,6 +635,23 @@ static uint32_t _ReadFile(uint32_t name) {
     return isOkay ? at + 4 : KER_NIL;
 }
 
+static void _MakeCode(uint32_t from,uint32_t bytes);
+
+/**
+ * @brief      Put new instructions with the rest of the code.
+ *
+ * @return     Where they are, which Lisp keeps as the first slot of a function
+ */
+static uint32_t _AddCode(uint32_t bytes) {
+    if (_TypeOf(bytes) != T_BYTES) _Error("not code :",bytes);
+    const uint32_t size = *_At(bytes - 4) >> 8,at = codeEnd;
+    if (at + size + 4 > KER_CODE + KER_CODE_SIZE) _Error("there is no room for more code",KER_NIL);
+    memcpy(_At(at),_At(bytes),size);
+    codeEnd = (at + size + 3) & ~3u;
+    _MakeCode(at,size);
+    return at;
+}
+
 static bool _WriteFile(uint32_t name,uint32_t bytes) {
     if (_TypeOf(bytes) != T_BYTES && _TypeOf(bytes) != T_STRING) _Error("can't be written :",bytes);
     FILE *f = fopen(_FileName(name),"wb");
@@ -648,6 +692,13 @@ static void _KService(void) {
             x[A0] = _ReadFile(a[0]);break;
         case 6:
             x[A0] = _WriteFile(a[0],a[1]) ? 1 : KER_NIL;break;
+        case 7: {
+            x[A0] = _AddCode(a[0]);break;
+        }
+        case 8:
+            handler = a[0];break;
+        case 9:
+            x[A0] = (uint32_t)getchar() << 1 | 1;break;
         default:
             _Error("no such service,",x[A0]);
     }
@@ -667,7 +718,7 @@ static void _KApply(void) {
     if ((f & 7) != 4 || _Type(*_At(f - 4)) != T_FUNCTION) _Error("not a function :",f);
     for (uint32_t l = list;l != KER_NIL;l = _At(l)[1]) { if ((l & 7) != 0) _Error("a list ends in",l);count++; }
     const uint32_t extra = (count > 4) ? count - 4 : 0,room = (extra + 3 + 3) & ~3u,old = x[SP];
-    if (old < threadMemory[0] + room * 4 && threadMemory[0] != UINT32_MAX) _Error("the stack is full, at",old | 1);
+    if (old < threadMemory[0] + room * 4 && threadMemory[0] != UINT32_MAX) _Error("the stack is full",KER_NIL);
     x[SP] -= room * 4;
     uint32_t *stack = _At(x[SP]);
     for (uint32_t i = 0;i < room;i++) stack[i] = KER_NIL;
@@ -701,8 +752,6 @@ static void (* const kernel[])(void) = {
 
 void KERCollectAlways(bool always) { isAlways = always; }
 
-static void _MakeCode(void);
-
 static bool _LoadWorld(FILE *f) {
     KERWORLD w;
     if (f == NULL) return false;
@@ -716,7 +765,8 @@ static bool _LoadWorld(FILE *f) {
     memset(starts,0xFF,sizeof(starts));
     for (uint32_t a = KER_OLD;a < oldNext;) { const uint32_t h = *_At(a);_Started(a);a += _IsHeader(h) ? _Bytes(h) : 8; }
     threadMemory[1] = w.start;
-    _MakeCode();
+    _MakeCode(KER_CODE,w.codeSize);
+    handler = 0;catchCount = bindingCount = 0;
     return true;
 }
 
@@ -744,7 +794,7 @@ static uint32_t _FirstRegisters(uint32_t end) {
 static RISCV cpu;
 
 static void _End(int code) { fflush(stdout);exit(code); }
-static void _MakeCode(void) {}
+static void _MakeCode(uint32_t from,uint32_t bytes) {}
 
 bool KERInitialise(void) {
     codeMemory = calloc(1,KER_CODE_SIZE + RV_SPARE);oldMemory = calloc(1,2 * KER_HALF + RV_SPARE);
@@ -763,8 +813,9 @@ int KERRun(void) {
     RVReset(&cpu);
     x = cpu.x;pc = &cpu.pc;
     for (uint32_t i = 0;i < KERNEL_COUNT;i++) threadMemory[THREAD_KERNEL + i] = 16 + 4 * i; // Not 0, which is the end
-    threadMemory[0] = stackBase + 2048;                                             // The stack's limit, with some to spare
+    threadMemory[0] = stackLimit = stackBase + 4096;                                // With some to spare
     cpu.pc = _FirstRegisters(0);
+    setjmp(again);
     while (true) {
         const RVSTOP why = RVRun(&cpu,UINT64_MAX);
         if (why != RV_KERNEL) {
@@ -838,16 +889,16 @@ static void _End(int code) {
 void KERCall(uint32_t n) {
     *pc = x[RA];
     if (n >= KERNEL_COUNT) _Error("no such kernel call,",n * 2 + 1);
-    kernel[n]();
+    if (setjmp(again) == 0) kernel[n]();
 }
 
 /**
  * @brief      The code has been written as data. Put it where instructions are fetched from.
  */
-static void _MakeCode(void) {
-    const size_t size = (codeEnd - KER_CODE + LINE - 1) & ~(LINE - 1);
-    esp_cache_msync((void *)KER_CODE,size,ESP_CACHE_MSYNC_FLAG_DIR_C2M);
-    esp_cache_msync((void *)KER_CODE,size,ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_INST);
+static void _MakeCode(uint32_t from,uint32_t bytes) {
+    const uint32_t first = from & ~(LINE - 1),size = ((from + bytes + LINE - 1) & ~(LINE - 1)) - first;
+    esp_cache_msync((void *)first,size,ESP_CACHE_MSYNC_FLAG_DIR_C2M);
+    esp_cache_msync((void *)first,size,ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_INST);
 }
 
 /**
@@ -893,7 +944,7 @@ static void _LispTask(void *unused) {
     x = threadMemory + REGISTERS / 4;pc = x;
     stackTop = ((uint32_t)__builtin_frame_address(0) - 256) & ~15u;                 // Below this function's
     for (uint32_t i = 0;i < KERNEL_COUNT;i++) threadMemory[THREAD_KERNEL + i] = (uint32_t)_KernelCalls + 8 * i;
-    threadMemory[0] = stackBase + KERNEL_STACK + 1024;                              // An interrupt needs some of what is left
+    threadMemory[0] = stackLimit = stackBase + KERNEL_STACK + 4096;                 // An interrupt needs some of what is left
     x[32] = stackBase + KERNEL_STACK - 16;                                          // The kernel's sp
     x[0] = _FirstRegisters(0);
     _KernelEnter(threadMemory,0);

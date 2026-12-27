@@ -13,10 +13,11 @@ C = $(ROOT)/source/components
 LISP = python3 -B ../bootstrap/lisp.py
 COMPILER = $(addprefix compiler/,assembler.lisp analyse.lisp generate.lisp primitives.lisp world.lisp)
 
-RUNTIME = base/macros.lisp $(addprefix runtime/,numbers.lisp data.lisp text.lisp)
+RUNTIME = base/macros.lisp $(addprefix runtime/,numbers.lisp data.lisp text.lisp structures.lisp)
+EVERYTHING = $(RUNTIME) $(COMPILER) runtime/evaluate.lisp
 
-.PHONY: test language analyse assembler branches first runtime self
-test: language analyse assembler branches first runtime self
+.PHONY: test language analyse assembler branches first runtime self listener
+test: language analyse assembler branches first runtime self listener
 
 language:
 	$(LISP) base/macros.lisp tests/base.lisp
@@ -52,9 +53,9 @@ runtime: $(OUT)/kerneltest $(OUT)/runtime.world
 	$(OUT)/kerneltest $(OUT)/runtime.world always
 
 # The compiler, compiled by the bootstrap, compiles itself. The two worlds have to be the same.
-$(OUT)/self.world: $(RUNTIME) $(COMPILER) tests/self.lisp ../bootstrap/lisp.py
+$(OUT)/self.world: $(EVERYTHING) tests/self.lisp ../bootstrap/lisp.py
 	mkdir -p $(OUT)
-	echo '(defvar *own-files* (quote ($(foreach f,$(RUNTIME) $(COMPILER),"$(f)") "$(OUT)/files.lisp" "tests/self.lisp")))' > $(OUT)/files.lisp
+	echo '(defvar *own-files* (quote ($(foreach f,$(EVERYTHING),"$(f)") "$(OUT)/files.lisp" "tests/self.lisp")))' > $(OUT)/files.lisp
 	echo '(make-world *own-files* "$@")' > $(OUT)/self-make.lisp
 	$(LISP) base/macros.lisp $(COMPILER) $(OUT)/files.lisp $(OUT)/self-make.lisp
 
@@ -62,3 +63,13 @@ self: $(OUT)/kerneltest $(OUT)/self.world
 	rm -f $(OUT)/second.world
 	$(OUT)/kerneltest $(OUT)/self.world
 	cmp $(OUT)/self.world $(OUT)/second.world && echo "The two worlds are the same"
+
+# Forms typed to a running world, which compiles them. What comes back is kept in listener.good.
+$(OUT)/listener.world: $(EVERYTHING) tests/listener.lisp ../bootstrap/lisp.py
+	mkdir -p $(OUT)
+	echo '(make-world (quote ($(foreach f,$(EVERYTHING) tests/listener.lisp,"$(f)"))) "$@")' > $(OUT)/listener-make.lisp
+	$(LISP) base/macros.lisp $(COMPILER) $(OUT)/listener-make.lisp
+
+listener: $(OUT)/kerneltest $(OUT)/listener.world
+	$(OUT)/kerneltest $(OUT)/listener.world < tests/listener.txt > $(OUT)/listener.out
+	diff tests/listener.good $(OUT)/listener.out && echo "The listener's answers are right"

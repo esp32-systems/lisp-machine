@@ -36,7 +36,8 @@
 (defun %bytesp (x) (%is-type x 4))
 (defun integerp (x) (or (%fixnump x) (%is-type x 6)))
 (defun floatp (x) (%is-type x 7))
-(defun hash-table-p (x) (%is-type x 8))
+(defun %structurep (x) (%is-type x 8))
+(defun hash-table-p (x) (and (%structurep x) (eq (%slot x 0) 'hash-table)))
 
 ;;; The kernel does what the compiler's own arithmetic can't. The numbers are in kernel.c
 
@@ -70,6 +71,11 @@
 (%define-comparison >)
 (%define-comparison <=)
 (%define-comparison >=)
+
+(defun / (a &optional (b nil given))                    ; there are no fractions, so what isn't whole is a float
+  (cond ((not given) (/ 1 a))
+        ((and (integerp a) (integerp b) (not (= (rem a b) 0))) (%service 4 3 (%service 4 0 a 0.0) b))
+        (t (%service 4 3 a b))))
 
 (defun rem (a b) (%service 4 4 a b))
 (defun truncate (a &optional (b 1)) (values (%service 4 3 a b) (%service 4 4 a b)))

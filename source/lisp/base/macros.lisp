@@ -191,3 +191,10 @@
 (defun remove-if-not (f l) (remove-if (lambda (x) (not (funcall f x))) l))
 (defun mapc (f l) (dolist (x l l) (funcall f x)))
 (defun mapcan (f l) (apply #'append (mapcar f l)))
+
+;;; What defstruct (runtime/structures.lisp) needs when it is expanded
+
+(defun %name (&rest parts) (intern (apply #'%concatenate parts)))
+
+(defun %structure-type (name parent slots)
+  (setf (get name '%parent) parent) (setf (get name '%slots) slots) name)

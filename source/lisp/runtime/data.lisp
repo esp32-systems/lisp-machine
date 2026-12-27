@@ -99,6 +99,8 @@
     (%set-slot s 0 (%slot '%nothing 0)) (%set-slot s 1 (%function-of '%nothing)) (%set-slot s 2 name) s))
 (defun %function-of (s) (%slot s 1))                    ; %nothing has neither a value nor a function
 
+(defun %function-name (f) (let ((n (%slot f 1))) (if (functionp n) (%slot n 1) n)))
+
 (defvar *gensyms* 0)
 (defun gensym (&optional (prefix "G")) (setq *gensyms* (+ *gensyms* 1)) (%make-symbol (%concatenate prefix *gensyms*)))
 
@@ -115,16 +117,17 @@
               (%set-slot s 2 (%part name 1 (%size name))) (%set-slot s 4 t) (%set-slot s 0 s))
             (%puthash name *names* s)))))
 
-;;; Hash tables. A structure of : is it an equal table, how many are in it, the buckets, and the counts of
+;;; Hash tables. A structure (slot 0 is its type) of : is it an equal table, how many are in it, the buckets, and the counts of
 ;;; collections when it was last put in order, with whether anything in it was new, and so was to move.
 ;;; Something's place comes from its address, if it isn't a number or a string.
 
 (defun make-hash-table (&key test)
-  (let ((h (%service 2 8 6 nil)))
-    (%set-slot h 0 (or (eq test 'equal) (eq test (function equal))))
-    (%set-slot h 1 0) (%set-slot h 2 (make-array 16)) (%set-slot h 3 (%collections)) (%set-slot h 4 (%full-collections))
+  (let ((h (%service 2 8 7 nil)))
+    (%set-slot h 0 'hash-table)
+    (%set-slot h 1 (or (eq test 'equal) (eq test (function equal))))
+    (%set-slot h 2 0) (%set-slot h 3 (make-array 16)) (%set-slot h 4 (%collections)) (%set-slot h 5 (%full-collections))
     h))
-(defun hash-table-count (h) (%slot h 1))
+(defun hash-table-count (h) (%slot h 2))
 
 (defun %mix (a b) (logand (+ (* (logand a 1048575) 31) b) 536870911))
 
@@ -134,35 +137,35 @@
          (case (%type k)
            (6 (+ (%byte k 0) (* 256 (%byte k 1))))
            (7 (+ (%byte k 2) (* 256 (%byte k 1))))
-           (3 (if (%slot h 0) (let ((n 7)) (dotimes (i (%size k) n) (setq n (%mix n (%byte k i))))) (%place k h)))
+           (3 (if (%slot h 1) (let ((n 7)) (dotimes (i (%size k) n) (setq n (%mix n (%byte k i))))) (%place k h)))
            (t (%place k h))))
-        ((and (consp k) (%slot h 0))
+        ((and (consp k) (%slot h 1))
          (let ((n 3)) (%while (consp k) (setq n (%mix n (%hash (car k) h))) (setq k (cdr k))) (%mix n (if k (%hash k h) 1))))
         ((characterp k) (%char-code k))
         (t (%place k h))))
 (defun %place (k h)
-  (unless (%oldp k) (%set-slot h 5 t))
+  (unless (%oldp k) (%set-slot h 6 t))
   (logand (%address k) 536870911))
 (defun %bucket (n v) (rem (logxor n (ash n -7)) (%size v)))
 
 (defun %in-order (h size)                               ; everything back in its right place
-  (let ((old (%slot h 2)) (new (make-array size)))
+  (let ((old (%slot h 3)) (new (make-array size)))
     ;; The two counts are read after the last thing that could collect
-    (%set-slot h 5 nil) (%set-slot h 3 (%collections)) (%set-slot h 4 (%full-collections))
+    (%set-slot h 6 nil) (%set-slot h 4 (%collections)) (%set-slot h 5 (%full-collections))
     (dotimes (i (%size old))
       (let ((l (%slot old i)))
         (%while l
           (let ((next (cdr l)) (b (%bucket (%hash (caar l) h) new)))
             (rplacd l (%slot new b)) (%set-slot new b l) (setq l next)))))
-    (%set-slot h 2 new)))
+    (%set-slot h 3 new)))
 
 (defun %find-entry (k h)
   (let ((n (%hash k h)))
-    (unless (and (eq (%slot h 4) (%full-collections)) (or (not (%slot h 5)) (eq (%slot h 3) (%collections))))
-      (%in-order h (%size (%slot h 2)))
+    (unless (and (eq (%slot h 5) (%full-collections)) (or (not (%slot h 6)) (eq (%slot h 4) (%collections))))
+      (%in-order h (%size (%slot h 3)))
       (setq n (%hash k h)))
-    (let ((l (%slot (%slot h 2) (%bucket n (%slot h 2)))))
-      (if (%slot h 0)
+    (let ((l (%slot (%slot h 3) (%bucket n (%slot h 3)))))
+      (if (%slot h 1)
           (%while (and l (not (equal (caar l) k))) (setq l (cdr l)))
           (%while (and l (not (eql (caar l) k))) (setq l (cdr l))))
       (car l))))
@@ -173,10 +176,10 @@
   (let ((e (%find-entry k h)))
     (if e (rplacd e value)
         (let ((new (cons (cons k value) nil)))
-          (when (> (%slot h 1) (* 2 (%size (%slot h 2)))) (%in-order h (* 4 (%size (%slot h 2)))))
+          (when (> (%slot h 2) (* 2 (%size (%slot h 3)))) (%in-order h (* 4 (%size (%slot h 3)))))
           (%find-entry k h)                             ; in order again, if making those collected
-          (let* ((v (%slot h 2)) (b (%bucket (%hash k h) v)))
-            (rplacd new (%slot v b)) (%set-slot v b new) (%set-slot h 1 (+ (%slot h 1) 1)))))
+          (let* ((v (%slot h 3)) (b (%bucket (%hash k h) v)))
+            (rplacd new (%slot v b)) (%set-slot v b new) (%set-slot h 2 (+ (%slot h 2) 1)))))
     value))
 
 ;;; Keyword arguments : the compiler calls these

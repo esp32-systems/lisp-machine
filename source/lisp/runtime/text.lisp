@@ -56,7 +56,8 @@
          (%write-string "#(")
          (dotimes (i (%size x)) (when (> i 0) (%write-code 32)) (%write (%slot x i) escape))
          (%write-code 41))
-        ((functionp x) (%write-string "#<Function>"))
+        ((functionp x) (%write-string "#<Function ") (%write (%function-name x) escape) (%write-code 62))
+        ((%structurep x) (%write-string "#<") (%write (%slot x 0) escape) (%write-code 62))
         (t (%write-string "#<Object>"))))
 
 (defun %shown (x escape)                                ; as a string
@@ -68,10 +69,6 @@
 (defun princ (x) (%write x nil) x)
 (defun terpri () (%write-code 10) nil)
 (defun %exit (n) (%service 0 n nil nil))
-(defun error (what &rest things)                        ; it only stops, until there are conditions
-  (setq *print-to* t)
-  (princ "Error : ") (princ what) (dolist (x things) (%write-code 32) (%write x t)) (terpri)
-  (%exit 2))
 
 ;;; Reading. The text is a string, and *at* is how far it has got
 
@@ -181,7 +178,6 @@
     (nreverse forms)))
 
 (defun %write-bytes (name bytes) (or (%service 6 name bytes nil) (error "it can't be written" name)))
-(defun eval (x) (error "eval isn't here yet"))
 (defun macroexpand-1 (x)
   (if (and (consp x) (symbolp (car x)) (macro-function (car x)))
       (values (apply (macro-function (car x)) (cdr x)) t)

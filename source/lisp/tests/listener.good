@@ -1,0 +1,37 @@
+FACT
+265252859812191058636308480000000
+Error : 5 isn't a LIST
+Error : UNDEFINED-THING isn't a FUNCTION
+Error : there is no value for NOWHERE, in EVAL
+Error : wrong number of arguments, 2, in FACT
+Error : division by 0, in REM
+(2 0.250000 -3.500000 1.250000)
+Error : division by 0, in TRUNCATE
+FOREVER
+Error : the stack is full, in FOREVER
+120
+TWICE
+*N*
+2
+13
+POINT
+POINT3
+(#<POINT3> 7 5 9 T NIL)
+Error : A isn't a POINT
+Error : there is no such keyword argument :Q
+"bad 1 2"
+(X LIST)
+(CLEANED)
+0
+Error : nothing catches NOBODY, in THROW
+Error : there is no such element 2 #(1 2)
+(1.500000 #\a "s" :K Q #<Function FACT> #<HASH-TABLE>)
+MANY
+50000
+COMPILED
+200
+GET-X
+5
+Error : there is one ) too many
+Error : a ( has no )
+6

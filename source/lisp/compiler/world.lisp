@@ -108,7 +108,8 @@
   (push (place-function (compile-form 'start nil (list x))) *placed-forms*))
 
 (defun compile-top (x)
-  (setq x (if (and (consp x) (symbolp (car x)) (macro-function (car x)) (not (member (car x) '(defun defmacro defvar))))
+  (setq x (if (and (consp x) (symbolp (car x)) (macro-function (car x)) 
+                   (not (member (car x) '(defun defmacro defvar defparameter defconstant))))
               (macroexpand-1 x) x))
   (cond ((atom x) nil)
         ((eq (car x) 'progn) (mapc #'compile-top (cdr x)))
