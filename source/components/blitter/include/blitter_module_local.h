@@ -10,3 +10,7 @@ typedef struct {
 } BLTFONT;
 
 extern const BLTFONT bltFonts[BLT_FONTS];
+
+bool MOVInitialise(void);                                                           // move.c : rectangles, by DMA
+void MOVRect(uint8_t *to,int toStride,const uint8_t *from,int fromStride,int bytes,int rows);
+void MOVWait(void);

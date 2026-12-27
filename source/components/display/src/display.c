@@ -157,7 +157,22 @@ void DSPInitialise(void) {                                                      
 }
 
 uint32_t DSPGetFrames(void) { return __atomic_load_n(&framesShown,__ATOMIC_RELAXED); }
-uint8_t *DSPGetFrameBuffer(void) { return frameBuffer; }
+
+//
+//      The blitter writes the frame buffer by DMA, so what the cache has of it is out of date, and is forgotten the next
+//      time that the CPU wants it (for a picture of the display). Whatever the CPU writes has to be flushed before then.
+//
+static volatile bool isStale = false;
+
+void DSPHasChanged(void) { isStale = true; }
+
+uint8_t *DSPGetFrameBuffer(void) {
+    if (isStale) {
+        isStale = false;
+        esp_cache_msync(frameBuffer,DSP_STRIDE * DSP_HEIGHT,ESP_CACHE_MSYNC_FLAG_DIR_M2C);
+    }
+    return frameBuffer;
+}
 
 /**
  * @brief      Write lines from the cache to the frame buffer, so that they are shown.

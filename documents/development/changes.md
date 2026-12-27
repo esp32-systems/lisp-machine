@@ -17,3 +17,4 @@
 - 27th December 2026 : threads, locks, `sleep` and `time`.
 - 27th December 2026 : objects, `symbol-macrolet`, and structures print with their slots.
 - 27th December 2026 : every definition in the Lisp has a comment, and `language.md` is made from them.
+- 27th December 2026 : the editor, the inspector, the window for what went wrong, and the one for files. The blitter draws in strips that DMA copies, which is two or three times quicker, and the pointer doesn't flicker.

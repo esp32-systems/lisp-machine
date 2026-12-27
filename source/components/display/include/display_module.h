@@ -41,6 +41,7 @@ bool DSPGetSync(uint64_t *at,uint32_t *period);                                 
                                                                                     // one is, in microseconds. false : not known
 uint32_t DSPGetFrames(void);                                                        // How many frames it has shown, ever (0 on the PC)
 APIX uint8_t *DSPGetFrameBuffer(void);                                              // The frame buffer, which is shown.
+APIX void DSPHasChanged(void);                                                      // Something other than the CPU wrote to it.
 APIX void DSPFlush(int y,int lines);                                                // Make lines written show (cache).
 APIX void DSPSetPixel(int x,int y,uint32_t rgb);                                    // Write one pixel, $RRGGBB (not flushed).
 APIX uint32_t DSPGetPixel(int x,int y);                                             // Read one, $RRGGBB

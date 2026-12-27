@@ -16,7 +16,7 @@ An Olimex ESP32-P4-PC, and what matters to a Lisp machine. "Read" is from a data
 - It is read from PSRAM 60 times a second, always : 1280 x 720 takes 166MB/s, and 1024 x 768 142.
 - **It has to be 24 bit** (27th December 2026). This chip is version 1.3, and only later ones can turn 16 bit pixels into the 24 that the HDMI bridge wants : it stops after one frame. Sent as 16 bit all the way it runs at 60Hz, but the owner's monitor is blank. What can be read about the bridge (an LT8912B) mentions 18 and 24 bit only.
 - **The pixel clock is 160 or 240MHz divided by a whole number** (`mipi_dsi_hal_host_dpi_calculate_divider`). Espressif's 1024 x 768 asks for 56MHz, and would get 60, while the HDMI bridge was told 56. So there is one here made for 60MHz : 1264 x 791, which is 60.01Hz. The owner has seen it, and 1280 x 720.
-- The CPU writes it through the cache, so it must be flushed.
+- **Don't write it through the cache.** That is slow, and writing a whole picture back can now and then give the other core something wrong : it crashed Smalltalk-80 (27th December 2026). The DMA (AXI GDMA) can copy any rectangle, wherever it starts : `blitter/src/move.c`.
 
 - **Filling with the pixel hardware at full speed starves the display** ("underrun happens"). It recovers by itself. Nothing else that was tried did it.
 
@@ -58,6 +58,14 @@ With an L2 cache of 256K, which is what is used now :
 | Make a cons in 2MB of PSRAM | 166 | 132 |
 | Write 32 bytes of PSRAM | 654 | 451 |
 | An instruction of 512K of code | 85 | 70 |
+
+The blitter (`source/tests/testblitter`), with 1280 x 720 showing, in milliseconds. The first is how it was, when the CPU wrote the frame buffer through the cache. Then it was changed to make strips in internal RAM, and have DMA copy them.
+
+| | Through the cache | Strips and DMA |
+| --- | --- | --- |
+| Fill the display | 46 | 15 |
+| Scroll it | 46 | 24 |
+| A page of text | 94 | 46 |
 
 What it means :
 

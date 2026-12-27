@@ -12,7 +12,11 @@
 //      The queue is words. A command is a word with what it is (the top 8 bits) and how many words follow, and
 //      then those. It never goes over the end of the queue : there is a SKIP there if it would.
 //
-//      The pointer and the outline are put on last, and taken off before anything is drawn under them.
+//      Nothing is drawn in the frame buffer. A piece of the display, a band, is made in a strip of internal RAM, and
+//      sent there by DMA (move.c). While that goes on the next is made in the other strip.
+//
+//      The pointer is put in a band as it is sent, and what it covers is kept, so it never flickers. The outline is
+//      put on last, and taken off before anything is drawn under it.
 //
 
 #include <string.h>
@@ -31,6 +35,7 @@ typedef enum { SKIP,CLIP,FILL,BLEND,INVERT,COPY,TEXT,LINE,PICTURE } COMMAND;
 #define QUEUE               (1 << 15)                                               // Words
 #define PIXEL               (DSP_BYTES_PER_PIXEL)
 #define MAX_WORDS           (1500)                                                  // The longest command
+#define STRIP_BYTES         (32768)                                                 // The two take 64K of internal RAM
 
 static uint32_t *queue = NULL;
 static volatile uint32_t in = 0,out = 0;                                            // Words ever, so in - out is how full it is
@@ -39,7 +44,6 @@ static bool hasWorker = false;
 static BLTRECT clip[BLT_MAX_CLIP];
 static int clips = 0;
 
-static uint8_t *_At(int x,int y) { return DSPGetFrameBuffer() + y * DSP_STRIDE + x * PIXEL; }
 static inline void _Put(uint8_t *p,uint32_t rgb) { p[0] = rgb;p[1] = rgb >> 8;p[2] = rgb >> 16; }
 
 /**
@@ -60,17 +64,67 @@ static bool _Both(const BLTRECT *a,const BLTRECT *b,BLTRECT *r) {
  */
 #define EACH_PART(rect,r)   for (int part = 0;part < clips;part++) if (_Both(&clip[part],&(rect),&(r)))
 
+// *******************************************************************************************
+//
+//                                          Bands
+//
+// *******************************************************************************************
+
+static uint8_t *frame = NULL,*strips[2] = { NULL,NULL },*strip = NULL;
+static BLTRECT band;                                                                // What the strip is of
+static int bandStride;
+
+static void _HidePointerInBand(void);
+static void _ShowPointerInBand(void);
+
+static uint8_t *_Frame(int x,int y) { return frame + y * DSP_STRIDE + x * PIXEL; }
+static uint8_t *_At(int x,int y) { return strip + (y - band.y) * bandStride + (x - band.x) * PIXEL; }
+static int _StrideOf(int w) { return (w * PIXEL + 3) & ~3; }
+
 /**
- * @brief      Make part of the display show what has been written. On the board that is only in the cache.
+ * @brief      Write what is in the strip from the cache, for the DMA, or forget what the cache has of it
  */
-static void _Show(const BLTRECT *r) {
+static void _Sync(int bytes,bool isWritten) {
     #ifndef RUNTIME
-    if (r->w * 2 > DSP_WIDTH) { DSPFlush(r->y,r->h);return; }
-    for (int y = r->y;y < r->y + r->h;y++) {
-        esp_cache_msync(_At(r->x,y),r->w * PIXEL,ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
-    }
+    esp_cache_msync(strip,(bytes + 127) & ~127,isWritten ? ESP_CACHE_MSYNC_FLAG_DIR_C2M : ESP_CACHE_MSYNC_FLAG_DIR_M2C);
     #endif
 }
+
+/**
+ * @brief      Get the other strip, for a band. It has to fit.
+ *
+ * @param[in]  isNeeded  Whether what is on the display there is wanted. If not, all of it has to be drawn
+ */
+static void _Open(const BLTRECT *r,bool isNeeded) {
+    band = *r;bandStride = _StrideOf(r->w);
+    strip = (strip == strips[0]) ? strips[1] : strips[0];
+    if (!isNeeded) return;
+    MOVRect(strip,bandStride,_Frame(r->x,r->y),DSP_STRIDE,r->w * PIXEL,r->h);
+    MOVWait();
+    _Sync(bandStride * r->h,false);
+    _HidePointerInBand();
+}
+
+static void _Close(void) {
+    _ShowPointerInBand();
+    _Sync(bandStride * band.h,true);
+    MOVRect(_Frame(band.x,band.y),DSP_STRIDE,strip,bandStride,band.w * PIXEL,band.h);
+}
+
+/**
+ * @brief      Do something to a rectangle, a band at a time. b is the band.
+ */
+static BLTRECT _FirstBand(const BLTRECT *r) {
+    const int most = STRIP_BYTES / _StrideOf(r->w);
+    return (BLTRECT){ r->x,r->y,r->w,(r->h > most) ? most : r->h };
+}
+
+static void _NextBand(const BLTRECT *r,BLTRECT *b) {
+    b->y += b->h;
+    if (b->y + b->h > r->y + r->h) b->h = r->y + r->h - b->y;
+}
+
+#define EACH_BAND(r,b,isNeeded) for (BLTRECT b = _FirstBand(r);b.h > 0 && (_Open(&b,isNeeded),true);_Close(),_NextBand(r,&b))
 
 // *******************************************************************************************
 //
@@ -89,37 +143,51 @@ static const char arrow[POINTER_HEIGHT][POINTER_WIDTH + 1] = {                  
 static volatile uint32_t pointerAt = 0;                                             // x, y << 16. All in one, as another task sets it
 static volatile bool pointerWanted = false;
 static BLTRECT pointer = { 0 };                                                     // Where it is shown. w is 0 if it isn't
-static uint8_t under[POINTER_HEIGHT][POINTER_WIDTH * PIXEL];
+static uint8_t under[POINTER_HEIGHT][POINTER_WIDTH * PIXEL];                        // What it covers
 static BLTRECT wantedOutline = { 0 },outline = { 0 };
 static volatile uint32_t outlineChange = 0;                                         // Odd while it is being changed
 
-static void _HidePointer(void) {
-    if (pointer.w == 0) return;
-    for (int y = 0;y < pointer.h;y++) memcpy(_At(pointer.x,pointer.y + y),under[y],pointer.w * PIXEL);
-    _Show(&pointer);
-    pointer.w = 0;
+static void _HidePointerInBand(void) {
+    BLTRECT r;
+    if (pointer.w == 0 || !_Both(&band,&pointer,&r)) return;
+    for (int y = r.y;y < r.y + r.h;y++) memcpy(_At(r.x,y),under[y - pointer.y] + (r.x - pointer.x) * PIXEL,r.w * PIXEL);
 }
 
-static void _ShowPointer(void) {
-    const uint32_t at = pointerAt;
-    const BLTRECT all = { 0,0,DSP_WIDTH,DSP_HEIGHT },r = { at & 0xFFFF,at >> 16,POINTER_WIDTH,POINTER_HEIGHT };
-    if (!pointerWanted || !_Both(&all,&r,&pointer)) { pointer.w = 0;return; }
-    for (int y = 0;y < pointer.h;y++) {
-        uint8_t *p = _At(pointer.x,pointer.y + y);
-        memcpy(under[y],p,pointer.w * PIXEL);
-        for (int x = 0;x < pointer.w;x++,p += PIXEL) {
-            if (arrow[y][x] != ' ') _Put(p,(arrow[y][x] == '#') ? 0x000000 : 0xFFFFFF);
+static void _ShowPointerInBand(void) {
+    BLTRECT r;
+    if (pointer.w == 0 || !_Both(&band,&pointer,&r)) return;
+    for (int y = r.y;y < r.y + r.h;y++) {
+        uint8_t *p = _At(r.x,y);
+        memcpy(under[y - pointer.y] + (r.x - pointer.x) * PIXEL,p,r.w * PIXEL);
+        for (int x = r.x - pointer.x;x < r.x - pointer.x + r.w;x++,p += PIXEL) {
+            const char c = arrow[y - pointer.y][x];
+            if (c != ' ') _Put(p,(c == '#') ? 0x000000 : 0xFFFFFF);
         }
     }
-    _Show(&pointer);
+}
+
+/**
+ * @brief      Show the pointer somewhere else. Both places are in one band if they are near, so that it moves at once.
+ *
+ * @param[in]  to    Where, cut to the display. w is 0 to hide it
+ */
+static void _MovePointer(BLTRECT to) {
+    if (pointer.w != 0 && to.w != 0) {
+        const int left = (to.x < pointer.x) ? to.x : pointer.x,top = (to.y < pointer.y) ? to.y : pointer.y;
+        const int right = (to.x + to.w > pointer.x + pointer.w) ? to.x + to.w : pointer.x + pointer.w;
+        const int bottom = (to.y + to.h > pointer.y + pointer.h) ? to.y + to.h : pointer.y + pointer.h;
+        const BLTRECT both = { left,top,right - left,bottom - top };
+        if (both.w <= 96 && both.h <= 96) { _Open(&both,true);pointer = to;_Close();return; }
+    }
+    if (pointer.w != 0) { const BLTRECT was = pointer;_Open(&was,true);pointer.w = 0;_Close(); }
+    if (to.w != 0) { _Open(&to,true);pointer = to;_Close(); }
 }
 
 static void _InvertPart(const BLTRECT *r) {
-    for (int y = r->y;y < r->y + r->h;y++) {
-        uint8_t *p = _At(r->x,y);
-        for (int i = 0;i < r->w * PIXEL;i++) p[i] ^= 0xFF;
+    EACH_BAND(r,b,true) for (int y = b.y;y < b.y + b.h;y++) {
+        uint8_t *p = _At(b.x,y);
+        for (int i = 0;i < b.w * PIXEL;i++) p[i] ^= 0xFF;
     }
-    _Show(r);
 }
 
 static void _InvertOutline(void) {
@@ -132,13 +200,11 @@ static void _InvertOutline(void) {
 static void _HideOutline(void) { if (outline.w != 0) { _InvertOutline();outline.w = 0; } }
 
 /**
- * @brief      Take off whatever is on top of a rectangle that is going to be drawn in
+ * @brief      Take off the outline if it is on top of a rectangle that is going to be drawn in
  */
 static void _Uncover(const BLTRECT *r) {
     BLTRECT ignored;
-    const bool isUnderOutline = outline.w != 0 && _Both(r,&outline,&ignored);
-    if (pointer.w != 0 && (isUnderOutline || _Both(r,&pointer,&ignored))) _HidePointer();
-    if (isUnderOutline) _HideOutline();
+    if (outline.w != 0 && _Both(r,&outline,&ignored)) _HideOutline();
 }
 
 /**
@@ -149,14 +215,16 @@ static void _Cover(void) {
     BLTRECT o = wantedOutline;
     if ((change & 1) != 0 || change != outlineChange) o = outline;                  // The next time will do
     if (memcmp(&o,&outline,sizeof(o)) != 0 && (o.w != 0 || outline.w != 0)) {
-        _HidePointer();_HideOutline();
+        _HideOutline();
         outline = o;
         if (outline.w != 0) _InvertOutline();
     }
     const uint32_t at = pointerAt;
-    if (pointer.w != 0 && pointerWanted && pointer.x == (int)(at & 0xFFFF) && pointer.y == (int)(at >> 16)) return;
-    _HidePointer();
-    _ShowPointer();
+    const BLTRECT all = { 0,0,DSP_WIDTH,DSP_HEIGHT },r = { at & 0xFFFF,at >> 16,POINTER_WIDTH,POINTER_HEIGHT };
+    BLTRECT to;
+    if (!pointerWanted || !_Both(&all,&r,&to)) to.w = 0;
+    if (to.w == pointer.w && (to.w == 0 || memcmp(&to,&pointer,sizeof(to)) == 0)) return;
+    _MovePointer(to);
 }
 
 // *******************************************************************************************
@@ -165,37 +233,56 @@ static void _Cover(void) {
 //
 // *******************************************************************************************
 
-static uint8_t *line = NULL;                                                        // One of the display's, in fast memory
-
 /**
- * @brief      Fill a part. A line is made in fast memory, and copied to each.
+ * @brief      Fill a part. One row is made, and sent to all of them, but for those that have the pointer in them.
  */
 static void _FillPart(const BLTRECT *r,uint32_t rgb) {
-    for (int i = 0;i < r->w;i++) _Put(line + i * PIXEL,rgb);
-    for (int y = r->y;y < r->y + r->h;y++) memcpy(_At(r->x,y),line,r->w * PIXEL);
-    _Show(r);
+    BLTRECT p;
+    const bool hasPointer = pointer.w != 0 && _Both(r,&pointer,&p);
+    const int bottom = r->y + r->h;
+    for (int y = r->y,h;y < bottom;y += h) {
+        const bool isPointers = hasPointer && y == p.y;
+        BLTRECT b = { r->x,y,r->w,1 };
+        h = isPointers ? p.h : ((hasPointer && y < p.y) ? p.y : bottom) - y;
+        if (isPointers) {
+            b.h = h;
+            EACH_BAND(&b,c,false) for (int j = c.y;j < c.y + c.h;j++) {
+                uint8_t *q = _At(c.x,j);
+                for (int i = 0;i < c.w;i++,q += PIXEL) _Put(q,rgb);
+            }
+            continue;
+        }
+        _Open(&b,false);
+        for (int i = 0;i < b.w;i++) _Put(strip + i * PIXEL,rgb);
+        _Sync(bandStride,true);
+        MOVRect(_Frame(b.x,y),DSP_STRIDE,strip,0,b.w * PIXEL,h);
+    }
 }
 
 static void _BlendPart(const BLTRECT *r,uint32_t rgb,int amount) {
     const int blue = (rgb & 0xFF) * amount,green = (rgb >> 8 & 0xFF) * amount,red = (rgb >> 16 & 0xFF) * amount,rest = 256 - amount;
-    for (int y = r->y;y < r->y + r->h;y++) {
-        uint8_t *p = _At(r->x,y);
-        for (int i = 0;i < r->w;i++,p += PIXEL) {
+    EACH_BAND(r,b,true) for (int y = b.y;y < b.y + b.h;y++) {
+        uint8_t *p = _At(b.x,y);
+        for (int i = 0;i < b.w;i++,p += PIXEL) {
             p[0] = (p[0] * rest + blue) >> 8;p[1] = (p[1] * rest + green) >> 8;p[2] = (p[2] * rest + red) >> 8;
         }
     }
-    _Show(r);
 }
 
 /**
- * @brief      Copy to a part from the same place moved by (dx,dy), in the order that doesn't spoil what is still to go
+ * @brief      Copy to a part from the same place moved by (dx,dy), in the order that doesn't spoil what is still to go. The DMA
+ *             does it from one to the other, unless it goes to the right in the same rows : that is done by way of a strip.
  */
 static void _CopyPart(const BLTRECT *r,int dx,int dy) {
-    for (int i = 0;i < r->h;i++) {
-        const int y = (dy > 0) ? r->y + r->h - 1 - i : r->y + i;
-        memmove(_At(r->x,y),_At(r->x - dx,y - dy),r->w * PIXEL);
+    const BLTRECT from = { r->x - dx,r->y - dy,r->w,r->h };
+    BLTRECT ignored;
+    if (pointer.w != 0 && (_Both(r,&pointer,&ignored) || _Both(&from,&pointer,&ignored))) _MovePointer((BLTRECT){ 0 });
+    if (dy == 0 && dx > 0) {
+        for (BLTRECT b = _FirstBand(&from);b.h > 0;_NextBand(&from,&b)) { _Open(&b,true);band.x += dx;_Close(); }
+        return;
     }
-    _Show(r);
+    const int first = (dy > 0) ? r->h - 1 : 0,stride = (dy > 0) ? -DSP_STRIDE : DSP_STRIDE;
+    MOVRect(_Frame(r->x,r->y + first),stride,_Frame(from.x,from.y + first),stride,r->w * PIXEL,r->h);
 }
 
 //
@@ -236,15 +323,15 @@ static inline uint8_t *_MaskLine(uint8_t *p,const uint8_t *mask,int first,int la
 }
 
 /**
- * @brief      A part of some text. Each line of it is made in fast memory if it has paper.
+ * @brief      A part of some text
  */
 static void _TextPart(const BLTRECT *r,int left,int top,const BLTFONT *f,const uint8_t *text,int count,uint32_t ink,uint32_t paper) {
     const bool hasPaper = paper != BLT_NO_PAPER;
     const int right = r->x + r->w;
     if (hasPaper) _MakePairs(ink,paper);
     while (count > 0 && left + f->widths[*text] <= r->x) { left += f->widths[*text++];count--; }
-    for (int y = r->y;y < r->y + r->h;y++) {
-        uint8_t *p = hasPaper ? line : _At(r->x,y);
+    EACH_BAND(r,b,!hasPaper) for (int y = b.y;y < b.y + b.h;y++) {
+        uint8_t *p = _At(b.x,y);
         for (int i = 0,x = left;i < count && x < right;i++) {
             const int width = f->widths[text[i]];
             const uint8_t *mask = f->data + f->where[text[i]] + (y - top) * ((width + 1) / 2);
@@ -256,25 +343,50 @@ static void _TextPart(const BLTRECT *r,int left,int top,const BLTFONT *f,const u
                 if (shade != 0) for (int k = 0;k < PIXEL;k++) p[k] += ((int)(ink >> (8 * k) & 0xFF) - p[k]) * shade / 15;
             }
         }
-        if (hasPaper) memcpy(_At(r->x,y),line,r->w * PIXEL);
     }
-    _Show(r);
+}
+
+typedef struct { int x,y,error; } POINT;
+
+/**
+ * @brief      Some of a line's points, which are all in one box
+ */
+static void _LinePiece(const BLTRECT *r,const BLTRECT *box,POINT p,int count,int dx,int dy,int sx,int sy,uint32_t rgb) {
+    BLTRECT b;
+    if (!_Both(r,box,&b)) return;
+    _Open(&b,true);
+    for (int i = 0;i < count;i++) {
+        if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) _Put(_At(p.x,p.y),rgb);
+        const int twice = 2 * p.error;
+        if (twice >= dy) { p.error += dy;p.x += sx; }
+        if (twice <= dx) { p.error += dx;p.y += sy; }
+    }
+    _Close();
 }
 
 /**
- * @brief      The points of a line that are in a part. All of them are gone through, so they are the same in every part.
+ * @brief      The points of a line that are in a part. All of them are gone through, so they are the same in every part. They are
+ *             drawn in pieces, each in the smallest box that it fits, as a box round a whole line would be mostly empty.
  */
 static void _LinePart(const BLTRECT *r,int x0,int y0,int x1,int y1,uint32_t rgb) {
     const int dx = abs(x1 - x0),dy = -abs(y1 - y0),sx = (x0 < x1) ? 1 : -1,sy = (y0 < y1) ? 1 : -1;
-    int error = dx + dy;
+    POINT p = { x0,y0,dx + dy },first = p;
+    BLTRECT box = { x0,y0,1,1 };
+    int count = 0;
     while (true) {
-        if (x0 >= r->x && x0 < r->x + r->w && y0 >= r->y && y0 < r->y + r->h) _Put(_At(x0,y0),rgb);
-        if (x0 == x1 && y0 == y1) break;
-        const int twice = 2 * error;
-        if (twice >= dy) { error += dy;x0 += sx; }
-        if (twice <= dx) { error += dx;y0 += sy; }
+        const int left = (p.x < box.x) ? p.x : box.x,top = (p.y < box.y) ? p.y : box.y;
+        const int right = (p.x >= box.x + box.w) ? p.x + 1 : box.x + box.w,bottom = (p.y >= box.y + box.h) ? p.y + 1 : box.y + box.h;
+        if (right - left > DSP_WIDTH || _StrideOf(right - left) * (bottom - top) > STRIP_BYTES / 4) {
+            _LinePiece(r,&box,first,count,dx,dy,sx,sy,rgb);
+            first = p;count = 0;box = (BLTRECT){ p.x,p.y,1,1 };
+        } else box = (BLTRECT){ left,top,right - left,bottom - top };
+        count++;
+        if (p.x == x1 && p.y == y1) break;
+        const int twice = 2 * p.error;
+        if (twice >= dy) { p.error += dy;p.x += sx; }
+        if (twice <= dx) { p.error += dx;p.y += sy; }
     }
-    _Show(r);
+    _LinePiece(r,&box,first,count,dx,dy,sx,sy,rgb);
 }
 
 static int _Int(uint32_t w) { return (int32_t)w; }
@@ -295,7 +407,11 @@ static void _Do(COMMAND command,const uint32_t *w,int words) {
             case INVERT:    _InvertPart(&r);break;
             case TEXT:      _TextPart(&r,all.x,all.y,&bltFonts[w[6]],(const uint8_t *)(w + 8),w[7],w[4],w[5]);break;
             case LINE:      _LinePart(&r,_Int(w[4]),_Int(w[5]),_Int(w[6]),_Int(w[7]),w[8]);break;
-            case PICTURE:   memcpy(_At(r.x,r.y),(const uint8_t *)(w + 4) + (r.x - all.x) * PIXEL,r.w * PIXEL);_Show(&r);break;
+            case PICTURE:
+                _Open(&r,false);
+                memcpy(strip,(const uint8_t *)(w + 4) + (r.x - all.x) * PIXEL,r.w * PIXEL);
+                _Close();
+                break;
             case COPY: {
                 const BLTRECT from = { r.x - _Int(w[4]),r.y - _Int(w[5]),r.w,r.h };
                 _Uncover(&from);
@@ -322,6 +438,8 @@ static void _Work(void) {
         out += words + 1;
     }
     _Cover();
+    MOVWait();
+    DSPHasChanged();
     __sync_synchronize();
     isBusy = false;
 }
@@ -488,14 +606,16 @@ int BLTFontWidth(int font) { return (font < 0 || font >= BLT_FONTS) ? 0 : bltFon
 bool BLTInitialise(void) {
     if (queue != NULL) return true;
     #ifdef RUNTIME
-    line = malloc(DSP_STRIDE);pairs = malloc(256 * 2 * PIXEL);
+    for (int i = 0;i < 2;i++) strips[i] = malloc(STRIP_BYTES);
+    pairs = malloc(256 * 2 * PIXEL);
     uint32_t *q = malloc(QUEUE * 4);
     #else
-    line = heap_caps_malloc(DSP_STRIDE,MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    for (int i = 0;i < 2;i++) strips[i] = heap_caps_aligned_alloc(128,STRIP_BYTES,MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA | MALLOC_CAP_8BIT);
     pairs = heap_caps_malloc(256 * 2 * PIXEL,MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     uint32_t *q = heap_caps_malloc(QUEUE * 4,MALLOC_CAP_SPIRAM);
     #endif
-    if (line == NULL || pairs == NULL || q == NULL) return false;
+    if (strips[0] == NULL || strips[1] == NULL || pairs == NULL || q == NULL || !MOVInitialise()) return false;
+    frame = DSPGetFrameBuffer();
     queue = q;
     #ifndef RUNTIME
     hasWorker = COMStartWorker(_Work);

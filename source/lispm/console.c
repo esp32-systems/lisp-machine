@@ -25,8 +25,6 @@
 #define IN_PSRAM            EXT_RAM_BSS_ATTR                                        // Not in internal RAM
 #endif
 
-#define SCALE               (2)
-#define CELL                (8 * SCALE)
 #define MARGIN              (8)
 #define PAPER               (0x102030)
 #define INK                 (0xE0E0E0)
@@ -41,6 +39,7 @@ IN_PSRAM static CHARACTERS toScreen,fromUser,keys;
 IN_PSRAM static char text[MAX_ROWS][MAX_COLUMNS + 1];
 static bool isChanged[MAX_ROWS];
 static int rows,columns,row = 0,column = 0;
+static int across,down;                                                             // A character's size
 static char line[1000];                                                             // What is being typed
 static int length = 0;
 static volatile bool isWaiting = false;                                             // Lisp has asked for a character, and there are none
@@ -104,7 +103,9 @@ static int _Read(void) {
 }
 
 void CONInitialise(void) {
-    columns = (DSP_WIDTH - 2 * MARGIN) / CELL;rows = (DSP_HEIGHT - 2 * MARGIN) / CELL;
+    if (!BLTInitialise()) ERROR("There is no memory for the blitter");
+    across = BLTFontWidth(BLT_MONO);down = BLTFontHeight(BLT_MONO);
+    columns = (DSP_WIDTH - 2 * MARGIN) / across;rows = (DSP_HEIGHT - 2 * MARGIN) / down;
     if (columns > MAX_COLUMNS) columns = MAX_COLUMNS;
     if (rows > MAX_ROWS) rows = MAX_ROWS;
     for (int i = 0;i < rows;i++) { memset(text[i],' ',columns);text[i][columns] = '\0'; }
@@ -113,8 +114,9 @@ void CONInitialise(void) {
 }
 
 void CONShow(void) {
-    DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,PAPER);
-    DSPFlush(0,DSP_HEIGHT);
+    const BLTRECT all = { 0,0,DSP_WIDTH,DSP_HEIGHT };
+    BLTSetClip(&all,1);
+    BLTFill(0,0,DSP_WIDTH,DSP_HEIGHT,PAPER);
     memset(isChanged,true,sizeof(isChanged));
 }
 
@@ -146,12 +148,10 @@ void CONUpdate(void) {
     if (lastRow >= 0 && lastRow != row) isChanged[lastRow] = true;
     for (int i = 0;i < rows;i++) {
         if (!isChanged[i]) continue;
-        const int y = MARGIN + i * CELL;
+        const int y = MARGIN + i * down;
         isChanged[i] = false;
-        DSPFillRect(MARGIN,y,columns * CELL,CELL,PAPER);
-        DSPText(MARGIN,y,SCALE,text[i],INK);
-        if (i == row && column < columns) DSPFillRect(MARGIN + column * CELL,y + CELL - 3,CELL,3,CURSOR);
-        DSPFlush(y,CELL);
+        BLTText(MARGIN,y,BLT_MONO,(const uint8_t *)text[i],columns,INK,PAPER);
+        if (i == row && column < columns) BLTFill(MARGIN + column * across,y + down - 3,across,3,CURSOR);
     }
     lastRow = row;
 }

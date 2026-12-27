@@ -39,6 +39,7 @@ void DSPInitialise(void) {
 
 uint32_t DSPGetFrames(void) { return 0; }
 uint8_t *DSPGetFrameBuffer(void) { return frameBuffer; }
+void DSPHasChanged(void) { }
 
 void DSPFlush(int y,int lines) { }                                                  // (The window is drawn from the frame buffer each frame.)
 
