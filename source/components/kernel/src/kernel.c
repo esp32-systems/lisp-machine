@@ -20,6 +20,13 @@
 #include "kernel_module.h"
 #include "riscv_module.h"
 
+#ifdef RUNTIME
+#define IN_PSRAM
+#else
+#include "esp_attr.h"
+#define IN_PSRAM            EXT_RAM_BSS_ATTR                                        // Big, and not wanted quickly : not in internal RAM
+#endif
+
 enum { RA = 1,SP = 2,T0 = 5,T1 = 6,T2 = 7,S0 = 8,S1 = 9,A0 = 10,A1 = 11,A2 = 12,A3 = 13,A4 = 14,A5 = 15,A7 = 17,S2 = 18,S3 = 19,S4 = 20,S5 = 21 };
 static uint32_t *x;                                                                 // The registers
 static uint32_t *pc;                                                                // Where to go on from. Set it to go somewhere else
@@ -43,7 +50,7 @@ typedef enum { T_SYMBOL,T_FUNCTION,T_VECTOR,T_STRING,T_BYTES,T_WORDS,T_BIGNUM,T_
 static uint32_t *codeMemory,*oldMemory,*newMemory,*threadMemory;                    // The same places on this machine
 static uint32_t *stackMemory;
 static uint8_t *cards;
-static uint16_t starts[CARDS];                                                      // The first object that starts in each card, as an offset
+IN_PSRAM static uint16_t starts[CARDS];                                                      // The first object that starts in each card, as an offset
 static uint32_t half;                                                               // Address of the half of the old objects in use
 static uint32_t oldNext;                                                            // The next free address in it
 static uint32_t codeEnd;
@@ -191,8 +198,8 @@ typedef struct { uint32_t tag,sp,ra,s0,bindings;bool isPending;uint32_t thrown,v
 typedef struct { uint32_t symbol,value; } BINDING;
 #define MAX_CATCHES         (2000)
 #define MAX_BINDINGS        (4000)
-static CATCH catches[MAX_CATCHES];
-static BINDING bindings[MAX_BINDINGS];
+IN_PSRAM static CATCH catches[MAX_CATCHES];
+IN_PSRAM static BINDING bindings[MAX_BINDINGS];
 static uint32_t catchCount = 0,bindingCount = 0;
 
 static void _Roots(void) {
@@ -498,7 +505,7 @@ static void _Multiply(BIG *a,BIG *b,BIG *r) {
  */
 static void _Divide(BIG *a,BIG *b,BIG *q) {
     const bool aMinus = _Positive(a),bMinus = _Positive(b);
-    static BIG r;
+    IN_PSRAM static BIG r;
     q->count = a->count;
     if (b->count == 1 || (b->count == 2 && b->digits[1] == 0)) {
         uint64_t left = 0;
@@ -547,7 +554,7 @@ static void _Shift(const BIG *a,int by,BIG *r) {
 }
 
 static float _ToFloat(uint32_t v) {
-    static BIG b;
+    IN_PSRAM static BIG b;
     float f;
     if (_TypeOf(v) == T_FLOAT) { memcpy(&f,_At(v),4);return f; }
     _ToBig(v,&b);
@@ -569,7 +576,7 @@ enum { ADD,SUBTRACT,MULTIPLY,QUOTIENT,REMAINDER,AND,OR,XOR,SHIFT,COMPARE,LENGTH 
  * @brief      Any arithmetic on two numbers. Comparing gives -1, 0 or 1.
  */
 static uint32_t _Arithmetic(int op,uint32_t v,uint32_t w) {
-    static BIG a,b,r;
+    IN_PSRAM static BIG a,b,r;
     if ((_TypeOf(v) == T_FLOAT || _TypeOf(w) == T_FLOAT) && (op <= QUOTIENT || op == COMPARE)) {
         const float f = _ToFloat(v),g = _ToFloat(w);
         if (op == COMPARE) return (uint32_t)((f > g) - (f < g)) << 1 | 1;

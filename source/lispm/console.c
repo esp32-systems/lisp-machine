@@ -18,6 +18,13 @@
 #include "kernel_module.h"
 #include "console.h"
 
+#ifdef RUNTIME
+#define IN_PSRAM
+#else
+#include "esp_attr.h"
+#define IN_PSRAM            EXT_RAM_BSS_ATTR                                        // Not in internal RAM
+#endif
+
 #define SCALE               (2)
 #define CELL                (8 * SCALE)
 #define MARGIN              (8)
@@ -29,9 +36,9 @@
 #define QUEUE               (4096)
 
 typedef struct { volatile uint32_t in,out;uint8_t data[QUEUE]; } CHARACTERS;
-static CHARACTERS toScreen,fromUser;
+IN_PSRAM static CHARACTERS toScreen,fromUser;
 
-static char text[MAX_ROWS][MAX_COLUMNS + 1];
+IN_PSRAM static char text[MAX_ROWS][MAX_COLUMNS + 1];
 static bool isChanged[MAX_ROWS];
 static int rows,columns,row = 0,column = 0;
 static char line[1000];                                                             // What is being typed

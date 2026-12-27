@@ -1,6 +1,6 @@
 # Using it
 
-**There is no Lisp yet.** It starts, and shows a page that says so.
+It starts with a listener on a plain text screen. There are no windows yet.
 
 | Command | In | |
 | --- | --- | --- |
