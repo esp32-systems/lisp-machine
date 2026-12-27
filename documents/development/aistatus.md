@@ -2,7 +2,7 @@
 
 For whoever picks this up. Read it first, then `plans.md`.
 
-**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. There is no Lisp yet.** The framework is here : `source/lispm` starts the hardware, and shows a page that says so. The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. Next is phase 4 of `plans.md`, the compiler.
+**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. There is no Lisp yet.** The framework is here : `source/lispm` starts the hardware, and shows a page that says so. The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. The object layout and the registers are decided (`design.md`). Next is the rest of phase 4 of `plans.md`, the compiler.
 
 ## The rules
 

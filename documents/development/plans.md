@@ -16,7 +16,7 @@
 - **A clean start** : nothing is taken from the CADR project, neither code nor design. Only the shared hardware parts come from outside, from the master copies in `/aux/systems/components`, with the build files and PC runtime from the C128. The rest is written new.
 - **Twin** : the P4 runs the compiled code directly. The PC runs the same code in a small RISC-V interpreter, so one world file works on both.
 - **C kernel, kept small** : starting up, memory, garbage collector, traps, and the shared framework (display, USB, sound, storage, network). Everything above it is Lisp.
-- **Data** : 32 bit tagged words, 30 bit fixnums, bignums, and single floats that use the P4's FPU.
+- **Data** : 32 bit tagged words, 31 bit fixnums (`design.md`), bignums, and single floats that use the P4's FPU.
 - **Memory** : the world is in the 32MB PSRAM. New objects start in fast internal RAM, and the survivors move out, so most collections are short.
 - **Cores** : Lisp has core 0. Core 1 has drawing, sound, USB and the SD card, fed by queues. The P4's pixel hardware does large fills and copies if it measures faster.
 - **Lisp threads** : several, taking turns on core 0, so a long calculation doesn't freeze the windows. They switch only at safe points that the compiler puts in.
@@ -58,7 +58,7 @@
 
 ### 4. The compiler, and the first world
 
-- [ ] The object layout, the registers, and how a function is called : `development/design.md`.
+- [x] The object layout, the registers, and how a function is called : `development/design.md`.
 - [ ] The compiler, in Lisp, and the Python that runs it the first time.
 - [ ] **Done when** the compiler, compiled by itself, compiles itself to the same bytes.
 
