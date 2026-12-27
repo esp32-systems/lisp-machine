@@ -16,8 +16,8 @@ COMPILER = $(addprefix compiler/,assembler.lisp analyse.lisp generate.lisp primi
 RUNTIME = base/macros.lisp $(addprefix runtime/,numbers.lisp data.lisp text.lisp structures.lisp)
 EVERYTHING = $(RUNTIME) $(COMPILER) runtime/evaluate.lisp
 
-.PHONY: world test language analyse assembler branches first runtime self listener library
-test: language analyse assembler branches first runtime self listener library
+.PHONY: world documents test language analyse assembler branches first runtime self listener library
+test: language analyse assembler branches first runtime self listener library documents
 
 language:
 	$(LISP) base/macros.lisp tests/base.lisp
@@ -81,7 +81,14 @@ library: $(OUT)/kerneltest $(OUT)/listener.world
 
 # The world that lispm starts with
 world: $(ROOT)/build/lispm.world
-$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/listener.lisp ../bootstrap/lisp.py
+$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/listener.lisp ../bootstrap/lisp.py ../scripts/privatenames.py
 	mkdir -p $(OUT)
-	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/listener.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
+	python3 ../scripts/privatenames.py > $(OUT)/private.lisp
+	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/listener.lisp $(OUT)/private.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
 	$(LISP) base/macros.lisp $(COMPILER) $(OUT)/lispm-make.lisp
+
+# Every example in the documents
+DOCUMENTS = tutorial compatibility api
+documents: $(DOCUMENTS:%=document-%)
+document-%: $(OUT)/kerneltest $(ROOT)/build/lispm.world
+	python3 ../scripts/doctest.py $^ $(ROOT)/documents/$*.md

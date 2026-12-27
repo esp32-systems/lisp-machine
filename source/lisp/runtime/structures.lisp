@@ -97,11 +97,16 @@
               (%throw (cdr h) c)))))
     nil))
 
+(defvar *report-with* nil)                              ; the library's, which knows about ~a and the rest
+
 (defun report (c)                                       ; a condition, as text
-  (if (condition-p c)
+  (cond
+    ((and *report-with* (condition-p c) (stringp (condition-message c)))
+      (funcall *report-with* (condition-message c) (condition-things c)))
+    ((condition-p c)
       (apply #'%concatenate (or (condition-message c) (%slot c 0))
-             (mapcan (lambda (x) (list " " (%shown x t))) (condition-things c)))
-      (%shown c nil)))
+             (mapcan (lambda (x) (list " " (%shown x t))) (condition-things c))))
+    (t (%shown c nil))))
 
 (defun error (what &rest things)
   (let ((c (cond ((condition-p what) what)

@@ -40,8 +40,13 @@
 
 (define-analyser %named-lambda (x scope) (list 'lambda (analyse-function (cadr x) (caddr x) (cdddr x) scope)))
 
-(defun %define (name f) (%set-slot name 1 f) name)
-(defun %define-macro (name f) (%put name '%macro f) name)
+(defvar *change-system* nil)                            ; T if the system's own functions can be defined again
+(defun %may-define (name)
+  (when (and (get name '%system) (not *change-system*))
+    (error "the system uses this name, so choose another, or (setq *change-system* t) :" name)))
+
+(defun %define (name f) (%may-define name) (%set-slot name 1 f) name)
+(defun %define-macro (name f) (%may-define name) (%put name '%macro f) name)
 (defmacro defun (name parameters &rest body)
   `(%define ',name (%named-lambda ,name ,parameters (block ,name ,@body))))
 (defmacro defmacro (name parameters &rest body)

@@ -41,7 +41,7 @@ static uint32_t newBase,threadBase,stackBase,cardsBase;                         
 static uint32_t stackTop;                                                           // Where Lisp's part of the stack started
 
 #define CARD_BITS           (10)
-#define CARDS               ((2 * KER_HALF) >> CARD_BITS)
+#define CARDS               (1 << (24 - CARD_BITS))                                 // For 16MB, whatever KER_HALF is : compiled code marks one for any address, new or old
 #define NO_START            (0xFFFF)
 #define FORWARD             (31u << 3 | 6)
 
@@ -256,6 +256,8 @@ static void _Collect(void) {
     memset(newMemory,0xCD,KER_NEW_SIZE);                                            // So that anything missed is noticed
 }
 
+static void _Error(const char *what,uint32_t v);
+
 /**
  * @brief      Make an object, or a cons if the header is 0. Its contents are for the caller to fill in.
  *
@@ -264,7 +266,7 @@ static void _Collect(void) {
 static uint32_t _Allocate(uint32_t bytes) {
     if (bytes > KER_NEW_SIZE / 4) {
         if (half + KER_HALF - oldNext < bytes + 2 * KER_NEW_SIZE) _FullCollection();
-        if (half + KER_HALF - oldNext < bytes + 2 * KER_NEW_SIZE) _Fatal("There is no memory left");
+        if (half + KER_HALF - oldNext < bytes + 2 * KER_NEW_SIZE) _Error("there isn't room for something of this many bytes :",bytes * 2 + 1);
         const uint32_t a = oldNext;
         oldNext += bytes;
         _Started(a);
@@ -738,6 +740,8 @@ static void _KService(void) {
         case 1:
             writer((int32_t)a[0] >> 1);break;
         case 2: {
+            if ((a[1] & 1) == 0 || (int32_t)a[1] < 0) _Error("not a size :",a[1]);
+            if (a[1] >> 1 > KER_HALF / 2) _Error("there isn't room for something of size",a[1]);
             const uint32_t type = a[0] >> 1,n = a[1] >> 1,header = n << 8 | type << 3 | 6; // (2 type size fill)
             const uint32_t bytes = _Bytes(header),at = _Allocate(bytes);
             uint32_t *p = _At(at);
@@ -1002,27 +1006,29 @@ static void _MakeCode(uint32_t from,uint32_t bytes) {
 }
 
 /**
- * @brief      Get a block of PSRAM at one address, by filling up what is before it for a moment.
+ * @brief      Get a block of PSRAM at one address, by filling up what is before it for a moment. The allocator
+ *             rounds sizes up, to 256K for the biggest, but not powers of two, so the pieces are those.
  */
 static bool _GetAt(uint32_t address,size_t size) {
-    void *fill[16];
+    void *fill[40];
     int n = 0;
-    void *p = NULL;
-    while (n < 16) {
-        p = heap_caps_aligned_alloc(LINE,size,MALLOC_CAP_SPIRAM);
-        if (p == NULL || (uint32_t)p >= address) break;
-        const uint32_t from = (uint32_t)p;
+    void *p = heap_caps_aligned_alloc(LINE,size,MALLOC_CAP_SPIRAM);
+    uint32_t next = (uint32_t)p;
+    if (p != NULL && next != address) {
         heap_caps_free(p);
-        fill[n] = heap_caps_malloc(address - from - 256,MALLOC_CAP_SPIRAM);         // (Each has a few bytes before it)
-        p = NULL;
-        if (fill[n] == NULL) break;
-        n++;
+        while (n < 40 && next < address && address - next >= 2048) {                // The last bit is left for the alignment
+            uint32_t piece = 1024;
+            while (piece * 2 <= address - next - 512) piece *= 2;
+            fill[n] = heap_caps_malloc(piece,MALLOC_CAP_SPIRAM);
+            if (fill[n] == NULL) break;
+            const uint32_t end = (uint32_t)fill[n++] + piece;
+            if (end > next && end <= address) next = end;                           // (It could be from a gap further down)
+        }
         p = heap_caps_aligned_alloc(4096,size,MALLOC_CAP_SPIRAM);
-        break;
     }
     while (n > 0) heap_caps_free(fill[--n]);
     if ((uint32_t)p == address) return true;
-    printf("The kernel wanted %08X, and got %p\n",(unsigned)address,p);
+    printf("The kernel wanted %08X, and got %p. The filling ended at %08X\n",(unsigned)address,p,(unsigned)next);
     heap_caps_free(p);
     return false;
 }

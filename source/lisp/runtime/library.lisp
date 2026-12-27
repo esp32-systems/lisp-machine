@@ -432,3 +432,27 @@
          (n (if (integerp x) (* (abs x) scale) (%float-integer (+ (* (abs x) scale) 0.5)))))
     (%concatenate (if minus "-" "") (truncate n scale) (if (> p 0) "." "")
                   (if (> p 0) (let ((s (%in-base (rem n scale) 10))) (%while (< (%size s) p) (setq s (%concatenate "0" s))) s) ""))))
+
+;;; An error's message can have ~a and the rest in it. If it hasn't, what it is about comes after it.
+(setq *report-with*
+      (lambda (message things)
+        (if (find (code-char 126) message)
+            (apply #'format nil message things)
+            (apply #'%concatenate message (mapcan (lambda (x) (list " " (%shown x t))) things)))))
+
+;;; What most books use from their first chapters on
+
+(defun write-string (s) (princ s) s)
+(defun write-line (s) (princ s) (terpri) s)
+(defun read-line () (%read-line))                       ; a line that is typed, without its end
+(defun list-length (l) (length l))
+(defun type-of (x)
+  (cond ((null x) 'null) ((consp x) 'cons) ((keywordp x) 'keyword) ((symbolp x) 'symbol) ((integerp x) 'integer)
+        ((floatp x) 'float) ((stringp x) 'string) ((characterp x) 'character) ((functionp x) 'function)
+        ((vectorp x) 'vector) (t (%structure-type x))))
+(defmacro declaim (&rest what) nil)                     ; it is all advice, so it can be ignored
+
+;;; Files, whole. A name that starts with / is on the storage
+
+(defun read-file (name) (or (%service 5 name nil nil) (error "there is no such file" name)))
+(defun write-file (name text) (if (%service 6 name text nil) name (error "it can't be written" name)))

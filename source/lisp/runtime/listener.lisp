@@ -18,11 +18,13 @@
         (nreverse forms))
     (end-of-text () 'more)))
 
+(defun %typed-line () (or (%read-line) (%service 0 0 nil nil))) ; if there will never be any more, that is the end
+
 (defun %read-from-user ()
-  (let* ((text (%read-line)) (forms (%read-forms text)))
+  (let* ((text (%typed-line)) (forms (%read-forms text)))
     (%while (eq forms 'more)
       (princ "  ")
-      (setq text (%concatenate text (code-char 10) (%read-line)))
+      (setq text (%concatenate text (code-char 10) (%typed-line)))
       (setq forms (%read-forms text)))
     forms))
 
@@ -41,6 +43,17 @@
 (defun save-world (&optional (name *world-file*))       ; and the machine starts with it from then on
   (if (%service 11 name #'main nil) name (error "the world can't be saved as" name)))
 
+;;; Until there are packages, this is what keeps a user's names from being the system's. Compiled code has the symbols in it, and
+;;; not their names. So when a private name is taken out of the table, the same name typed later is another symbol.
+
+(defvar *is-sealed* nil)
+(defun %seal (private)
+  (intern "NIL")                                        ; (This makes the table)
+  (dolist (s *symbols*) (when (or (fboundp s) (macro-function s)) (%put s '%system t)))
+  (dolist (s private) (remhash (symbol-name s) *names*))
+  (setq *is-sealed* t))
+
 (defun main ()
+  (unless *is-sealed* (%seal *private-names*))
   (format t "Lisp machine : ~d symbols, ~dK of objects~%~%" (if *names* (hash-table-count *names*) (length *symbols*)) (%service 10 nil nil nil))
   (listen-to-user))

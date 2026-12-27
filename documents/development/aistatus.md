@@ -2,7 +2,7 @@
 
 For whoever picks this up. Read it first, then `plans.md`.
 
-**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. There is no Lisp yet.** The framework is here : `source/lispm` starts the hardware, and shows a page that says so. The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. The object layout and the registers are decided (`design.md`). Phase 4 is done : the compiler (`source/lisp/compiler`), first run by the bootstrap's Lisp (`source/bootstrap/lisp.py`), compiles itself to the same bytes, on the PC. The runtime it needs is in `source/lisp/runtime` and `source/components/kernel`. A running world compiles what it is given (`runtime/evaluate.lisp`), and catches errors, including the kernel's (`runtime/structures.lisp`). `lispm` starts a world (`build/lispm.world`, made by its Makefile) with a listener on a plain text screen (`source/lispm/console.c`). Nothing of Lisp has run on the board : `source/tests/testlisp` is built and waiting for its turn in `board.md`. That is next, and then the rest of phase 5 of `plans.md`.
+**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. It has a listener, and no windows yet.** The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. The object layout and the registers are decided (`design.md`). Phase 4 is done : the compiler (`source/lisp/compiler`), first run by the bootstrap's Lisp (`source/bootstrap/lisp.py`), compiles itself to the same bytes, on the PC. The runtime it needs is in `source/lisp/runtime` and `source/components/kernel`. A running world compiles what it is given (`runtime/evaluate.lisp`), and catches errors, including the kernel's (`runtime/structures.lisp`). `lispm` starts a world (`build/lispm.world`, made by its Makefile) with a listener on a plain text screen (`source/lispm/console.c`). It runs on the board too, and `(save-world)` keeps everything on the card. The documents for users are written, and `make -C source/lisp documents` runs their examples. Next is the rest of phase 5 of `plans.md`, and then the windows.
 
 ## The rules
 
@@ -22,3 +22,6 @@ For whoever picks this up. Read it first, then `plans.md`.
 - A new display size is a line in `sizes[]` in `display.c`. Its clock must be one that the chip can make : `hardware.md`.
 - ESP-IDF's build needs the repository to have a commit.
 - `testdisplay` has no options on the board. `make compile MODE=1024x768`.
+- **The board's allocator rounds big sizes up**, to 256K or 512K, so `_GetAt()` in `kernel.c` fills up with powers of two to reach its address.
+- **The compiler's names are hidden from the reader** (`%seal` in `listener.lisp`), and the system's functions can't be defined again unless `*change-system*` is `T`.
+- After adding a function to the library, run `source/scripts/languagedoc.py`.

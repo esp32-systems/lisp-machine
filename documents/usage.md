@@ -1,5 +1,7 @@
 # Using it
 
+**New to it ? Start it, and then follow [the tutorial](tutorial.md).** This page is about starting it, and its options.
+
 It starts with a listener on a plain text screen. There are no windows yet.
 
 | Command | In | |
@@ -25,4 +27,4 @@ Type Lisp, and Enter. It is compiled and run, and its values are printed. If a b
 
 `control.py -r type '(+ 1 2)\n'` types it for you, on the PC version started with `-control`.
 
-`(save-world)` saves everything as `/lispm/world` on the storage, and the machine starts with that from then on. `-first` starts with the original one. A new file is written before the old one goes, so a power cut doesn't lose both.
+`(save-world)` saves everything as `/lispm/world` on the storage, and the machine starts with that from then on. `-first` starts with the original one. **After a new version is put on the board, the saved world is still the old one**, with the old library. Move `/lispm/world` out of the way with `control.py mv` to get the new one. Keep your own programs in files, which `load` will bring into it. A new file is written before the old one goes, so a power cut doesn't lose both.

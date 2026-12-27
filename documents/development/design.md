@@ -72,7 +72,7 @@ Compiled code calls C by jumping to a small number (`RV_KERNEL_TOP`). On the PC 
 | | Where | Size |
 | --- | --- | --- |
 | New objects | Internal RAM | 128K |
-| Old objects, two halves | PSRAM, `$49000000` | Just under 8MB each |
+| Old objects, two halves | PSRAM, `$49000000` | 7.5MB each |
 | `NIL`, then code, which never moves | PSRAM, `$48C00000` | 4MB |
 | Cards | Internal RAM | 1 byte for each 1K of old objects |
 

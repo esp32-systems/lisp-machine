@@ -36,13 +36,14 @@
 #define QUEUE               (4096)
 
 typedef struct { volatile uint32_t in,out;uint8_t data[QUEUE]; } CHARACTERS;
-IN_PSRAM static CHARACTERS toScreen,fromUser;
+IN_PSRAM static CHARACTERS toScreen,fromUser,keys;
 
 IN_PSRAM static char text[MAX_ROWS][MAX_COLUMNS + 1];
 static bool isChanged[MAX_ROWS];
 static int rows,columns,row = 0,column = 0;
 static char line[1000];                                                             // What is being typed
 static int length = 0;
+static volatile bool isWaiting = false;                                             // Lisp has asked for a character, and there are none
 
 static bool _Put(CHARACTERS *q,int c) {
     if (q->in - q->out == QUEUE) return false;
@@ -96,7 +97,11 @@ static void _Write(int c) {
     }
 }
 
-static int _Read(void) { return _Take(&fromUser); }
+static int _Read(void) {
+    const int c = _Take(&fromUser);
+    if (c == KER_NOTHING) isWaiting = true;
+    return c;
+}
 
 void CONInitialise(void) {
     columns = (DSP_WIDTH - 2 * MARGIN) / CELL;rows = (DSP_HEIGHT - 2 * MARGIN) / CELL;
@@ -118,6 +123,7 @@ static void _Key(int key) {
         if (length > 0) { length--;_RubOut(); }
     } else if (key == KBD_RETURN) {
         for (int i = 0;i < length;i++) _Put(&fromUser,line[i]);
+        isWaiting = false;                                                          // (Before Lisp can see the end of it)
         _Put(&fromUser,'\n');
         length = 0;_NewLine();
     } else if (key >= 32 && key < 127 && length < (int)sizeof(line)) {
@@ -128,7 +134,8 @@ static void _Key(int key) {
 void CONUpdate(void) {
     static int lastRow = -1;
     _Empty();
-    while (KBDIsKeyAvailable()) _Key(KBDGetKey());
+    while (KBDIsKeyAvailable()) _Put(&keys,KBDGetKey());
+    while (isWaiting && toScreen.in == toScreen.out && keys.in != keys.out) _Key(_Take(&keys)); // Not in the middle of an answer
     if (lastRow >= 0 && lastRow != row) isChanged[lastRow] = true;
     for (int i = 0;i < rows;i++) {
         if (!isChanged[i]) continue;

@@ -9,3 +9,5 @@
 - 27th December 2026 : the everyday functions, such as `format`, `loop` and `sort`.
 - 27th December 2026 : `lispm` starts Lisp, with a listener.
 - 27th December 2026 : `(save-world)`.
+- 27th December 2026 : Lisp runs on the board, with the listener, and saves its world on the card. A world saved on the board opens on the PC.
+- 27th December 2026 : a tutorial, the list of the language, compatibility, the API, books, and how the system works. The system's names are protected, and asking for an impossible array is an error that can be caught.
