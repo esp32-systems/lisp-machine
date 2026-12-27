@@ -20,6 +20,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `>= a &rest l` | Is each no less than the next ? |
 | `abs n` | A number without its sign. |
 | `acons k v l` | Put a pair on the front of a list of pairs, for assoc. |
+| `acos x` | The angle that has this cosine. |
 | `acquire-lock x` | Wait for a lock, and take it. |
 | `adjoin x l &key (test #'eql)` | Put something on the front of a list if it isn't in it. |
 | `all-threads` | Every thread that hasn't ended, in a new list. |
@@ -27,10 +28,14 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `alphanumericp c` | Is it a letter or a decimal digit ? |
 | `append &rest lists` | Join lists together. All but the last are copied. **Returns** one list with all their elements. |
 | `apply f &rest arguments` | Call a function with its arguments in a list. **Returns** whatever it returns. |
+| `apropos text` | Print every name with some text in it, and how each is called. |
+| `apropos-list text` | Every name with some text in it. Those that start with % are the system's own, and aren't given. **Returns** a list, in order. |
 | `aref a i` | One element of a vector, string or bytes. |
 | `ash n by` | Shift a whole number. Nothing is lost to the left. |
+| `asin x` | The angle that has this sine. |
 | `assoc x l &key (test #'eql)` | Find a pair by its car, in a list of pairs. **Returns** the pair, or NIL. |
 | `assoc-if f l` | Find the first pair whose car something is true of. **Returns** the pair, or NIL. |
+| `atan y &optional (x 1)` | The angle that has this tangent, or the angle of the point (x,y). |
 | `atom x` | Is it anything but a cons ? NIL is an atom, although it is a list too. **Returns** T if x isn't a cons. |
 | `boundp s` | Has a special variable got a value ? |
 | `butlast l &optional (n 1)` | A list without its last elements. |
@@ -44,7 +49,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `cdddr x` | The list without its first three elements. |
 | `cddr x` | The list without its first two elements. |
 | `cdr x` | The second half of a cons, which is the rest of a list. |
-| `ceiling a &optional (b 1)` | Divide whole numbers, and round up. **Returns** how many times it goes, and what is left over, which isn't positive if b is. |
+| `ceiling a &optional (b 1)` | Divide, and round up. **Returns** how many times it goes, and what is left over, which isn't positive if b is. |
 | `char s i` | One character of a string. |
 | `char-code c` | A character's number. **Returns** 0 to 255. |
 | `char-downcase c` | A letter as a small one. Anything else is as it was. |
@@ -54,6 +59,8 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `char= a &rest l` | Are characters all the same ? |
 | `characterp x` | Is it a character ? |
 | `class-of x` | The name of something's class. Common Lisp's returns the class itself. |
+| `clear-input &optional s` | Forget what has been typed and not read. |
+| `close s &key abort` | Finish with a stream. A file that was being written goes to the storage. **Returns** T, or NIL if it was closed already. |
 | `clrhash h` | Empty a hash table. **Returns** the table. |
 | `code-char n` | The character with a number. |
 | `coerce x type` | Turn something into another type. |
@@ -66,13 +73,18 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `copy-list l` | Copy a list. What is in it is shared. |
 | `copy-seq s` | Copy a sequence. What is in it is shared. |
 | `copy-tree x` | Copy a list, and the lists in it. |
+| `cos x` | The cosine of an angle. |
 | `count item s &key (test #'eql) (key #'identity)` | How many times something is in a sequence. |
 | `count-if f s &key (key #'identity)` | How many elements something is true of. |
 | `current-thread` | The thread that is running. |
 | `delete item s &key (test #'eql) (key #'identity)` | The same as remove here. In Common Lisp it may spoil the sequence, so use only what it returns. |
+| `delete-file name` | Delete a file, for good. |
+| `describe x &optional to` | Print what is known about something : for a symbol, what it names, and for anything else, its type and what is in it. |
 | `destroy-thread x` | End a thread. Its unwind-protects aren't run. |
 | `digit-char-p c &optional (base 10)` | Is it a digit ? **Returns** what it is worth, or NIL. |
+| `directory name` | What is in a folder, in order. Common Lisp's gives whole names, and has patterns. **Returns** a list of names, and those of folders end with /. |
 | `do-package* f package` | Call a function with each of a package's own symbols. |
+| `documentation x &optional kind` | What a function, macro or variable is for. **Returns** a string, or NIL if nobody wrote one. |
 | `elt s i` | One element of any sequence. setf can change it. |
 | `eq a b` | Are they the very same object ? Use it for symbols, and eql for numbers. |
 | `eql a b` | Are they the same object, or the same number of the same type ? 1 and 1.0 aren't. This is what most functions compare with. |
@@ -82,25 +94,34 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `eval x` | Compile and run a form. A progn's forms are done one at a time, as the first may define a macro that the next uses. **Returns** its values. |
 | `evenp n` | Is a whole number even ? |
 | `every f s &rest more` | Is something true of every element ? It stops at the first that it isn't true of. **Returns** T or NIL. Common Lisp's returns the last value. |
+| `exp x` | e to a power. |
 | `export symbols &optional (package *package*)` | Let other packages use some symbols. **Returns** T. |
 | `expt base n` | A number to a power. |
 | `fboundp s` | Has a symbol got a function ? |
 | `fifth l` | The fifth element of a list, or NIL if there isn't one. |
+| `file-length s` | How many bytes there are in an open file. |
+| `file-position s &optional position` | How far a file has got, in bytes. With a position, go there, which is only for reading. |
+| `file-size name` | The size of a file that isn't open. Ours, not Common Lisp's. **Returns** how many bytes, or -1 for a folder, or NIL if there isn't one. |
 | `fill v x` | Put the same thing in every element. **Returns** v. |
 | `find item s &key (test #'eql) (key #'identity) (start 0)` | Look for something in a sequence, and return it, or NIL. find-if asks a function instead. |
 | `find-class name &optional (errorp t)` | Find a class. **Returns** the class. |
 | `find-package x` | Find a package. **Returns** the package, or NIL. |
 | `find-symbol name &optional (package *package*)` | Look for a name without making it. **Returns** the symbol, and :internal, :external or :inherited, or NIL twice if there isn't one. |
+| `finish-output &optional to` | Write what there is to the storage now, for a file. For anything else there is nothing to do. |
 | `first x` | The first element of a list, or NIL if it is empty. The same as car. |
+| `float x &optional like` | A number as a float. They have 24 bits, which is about 7 digits. |
 | `floatp x` | Is it a number with a point ? |
-| `floor a &optional (b 1)` | Divide whole numbers, and round down. **Returns** how many times it goes, and what is left over. |
+| `floor a &optional (b 1)` | Divide, and round down. **Returns** how many times it goes, and what is left over. |
+| `force-output &optional to` | The same as finish-output. |
 | `format to text &rest arguments` | Print text, with things filled in : ~a for people, ~s as typed, ~d a number, ~x ~b ~o in other bases, ~5,2f with a point, ~c a character, ~% a new line, ~{ ~} for each of a list, ~[ ~; ~] to choose, and ~p for a plural s. **Returns** NIL, or the string. |
 | `fourth x` | The fourth element of a list, or NIL if there isn't one. |
+| `fresh-line &optional to` | Start a new line, unless this is the start of one. **Returns** T if it did. |
 | `funcall f &rest arguments` | Call a function that is a value. **Returns** whatever it returns. |
 | `functionp x` | Is it a function ? A symbol that has one isn't. |
 | `gcd &optional (a 0) (b 0)` | The largest whole number that divides both. |
 | `gensym &optional (prefix "G")` | Make a symbol that can't be the same as any other, for a macro's own variables. |
 | `get s key &optional default` | A property of a symbol. setf can change it. |
+| `get-output-stream-string s` | What has been printed to a string's stream, which is then empty again. **Returns** a string. |
 | `getf l key &optional default` | Find something in a list of the form (key value key value ...). |
 | `gethash k h &optional default` | Look something up in a hash table. setf puts it there. **Returns** its value, and T if it was there. |
 | `hash-table-count h` | How many things are in a hash table. |
@@ -108,6 +129,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `identity x` | What it was given. |
 | `import symbols &optional (package *package*)` | Make symbols of other packages a package's own. It is an error if it has another of the same name. **Returns** T. |
 | `initialize-instance x &rest initargs` | Called by make-instance with a new instance, and the same arguments. An :after method is the usual way to add to it. |
+| `input-stream-p s` | Can a stream be read ? |
 | `integer-length n` | How many bits a whole number needs, without its sign. |
 | `integerp x` | Is it a whole number, of any size ? |
 | `intern name &optional (package *package*)` | Find the symbol with a name, or make it. |
@@ -122,8 +144,10 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `list* first &rest others` | As list, but the last argument is the rest of the list, and not an element : (list\* 1 2 '(3 4)) is (1 2 3 4). **Returns** the list. |
 | `list-all-packages` | Every package, in a new list. |
 | `list-length l` | How long a list is. |
+| `listen &optional s` | Is there something to read already, without waiting ? |
 | `listp x` | Is it a list ? Only the first cons is looked at, so (1 . 2) is taken for one. **Returns** T if x is a cons or NIL. |
 | `load name` | Read a file of Lisp, and run its forms. They are read one at a time, as in-package changes how the next is read. The package is put back afterwards. **Returns** T. |
+| `log x &optional base` | A logarithm. |
 | `logand &rest l` | The bits that are 1 in all of them. |
 | `logbitp i n` | Is one bit of a number 1 ? |
 | `logior &rest l` | The bits that are 1 in any of them. |
@@ -134,12 +158,17 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `macro-function s` | The function that expands a macro, or NIL if the symbol isn't one. It takes the macro's arguments, not the whole form. |
 | `macroexpand-1 x` | Expand a macro once. **Returns** the new form, and T if it was a macro. |
 | `make-array n &key initial-element` | Make a vector. There are no arrays of more dimensions yet. |
+| `make-broadcast-stream &rest streams` | A stream that prints to several others. |
 | `make-bytes n` | Make an array of bytes. Ours, not Common Lisp's. |
+| `make-directory name` | Make a folder. Ours, not Common Lisp's. **Returns** its name. |
+| `make-function-stream name &key writer reader` | A stream of your own. Ours, not Common Lisp's. **Returns** the stream. |
 | `make-hash-table &key test` | Make a table that finds things quickly. |
 | `make-instance name &rest initargs` | Make an instance of a class. **Returns** the instance. |
 | `make-list n &key initial-element` | Make a list of the same thing. |
 | `make-package* name nicknames` | Make a package that uses nothing. Common Lisp's make-package is taken here by the structure's own function. |
 | `make-string n` | Make a string of spaces. |
+| `make-string-input-stream text &optional (start 0) end` | A stream that reads a string. |
+| `make-string-output-stream` | A stream that keeps what is printed to it, for get-output-stream-string. |
 | `map type f s &rest more` | As mapcar, for any sequences. |
 | `mapc f l` | Call a function with each element of a list, for what it does and not for its value. **Returns** the same list. |
 | `mapcan f l` | Call a function that returns lists with each element of a list, and join the results. |
@@ -163,21 +192,30 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `null x` | Is it the empty list ? **Returns** T if x is NIL. |
 | `numberp x` | Is it a number ? |
 | `oddp n` | Is a whole number odd ? |
+| `open name &key (direction :input) (if-exists :supersede) (if-does-not-exist :usual) element-type external-format` | Open a file. with-open-file is easier, as that closes it too. **Returns** the stream. |
+| `open-stream-p s` | Is a stream still open ? |
+| `output-stream-p s` | Can a stream be printed to ? |
 | `pairlis ks vs &optional l` | Make a list of pairs, for assoc, from a list of keys and one of values. |
 | `parse-integer s &key (radix 10)` | Read a whole number from a string. It is an error if there is anything else there but spaces round it. |
+| `peek-char &optional type s (eof-error t) eof-value recursive` | Look at the next character without taking it. |
 | `plusp n` | Is it more than 0 ? |
 | `position item s &key (test #'eql) (key #'identity) (start 0)` | Look for something in a sequence, and return its number, from 0, or NIL. position-if asks a function instead. |
-| `prin1 x` | Print something as it would be typed, with quotes round strings. **Returns** x. |
+| `prin1 x &optional to` | Print something as it would be typed, with quotes round strings. **Returns** x. |
 | `prin1-to-string x` | What prin1 would print, as a string. |
-| `princ x` | Print something for people to read, without quotes. **Returns** x. |
+| `princ x &optional to` | Print something for people to read, without quotes. **Returns** x. |
 | `princ-to-string x` | What princ would print, as a string. |
-| `print x` | Print something as it would be typed, and then start a new line. Common Lisp's starts the new line first. **Returns** x. |
-| `print-object x stream` | Print something. A method for a class says how its instances are to look. The stream is where to, for format. |
+| `print x &optional to` | Print something as it would be typed, and then start a new line. Common Lisp's starts the new line first. **Returns** x. |
+| `print-object (s stream) to` | A stream looks like #<STREAM name>. |
+| `probe-file name` | Is there a file, or a folder, of this name ? **Returns** its name, or NIL. |
 | `random n` | A number that can't be guessed easily, though it is no good for secrets. **Returns** a whole number from 0 to one less than n. |
 | `rassoc x l &key (test #'eql)` | Find a pair by its cdr. **Returns** the pair, or NIL. |
+| `read &optional s (eof-error t) eof-value recursive` | Read a form, which isn't run. From the keyboard, it waits until there is a whole one. |
+| `read-byte s &optional (eof-error t) eof-value` | Read a byte. Every stream can be read by bytes or by characters. |
+| `read-char &optional s (eof-error t) eof-value recursive` | Read a character. |
 | `read-file name` | Read a whole file. Ours, not Common Lisp's. **Returns** its contents, as a string. |
-| `read-from-string s` | Read the first form in a string. It isn't run. |
-| `read-line` | Wait for a line to be typed. **Returns** the line, without its end. |
+| `read-from-string s &optional (eof-error t) eof-value` | Read the first form in a string. It isn't run. **Returns** the form, and how far it got. |
+| `read-line &optional s (eof-error t) eof-value recursive` | Read a line. From the keyboard, it waits for one. **Returns** the line without its end, and T if the file stopped before the line did. |
+| `read-sequence to s &key (start 0) end` | Fill a string or a vector from a stream. A string gets characters, and anything else bytes. **Returns** the first that wasn't filled. |
 | `reduce f s &key (initial-value nil given) (key #'identity) from-end` | Combine all the elements into one, two at a time : (reduce #'+ '(1 2 3)) is (+ (+ 1 2) 3). |
 | `release-lock x` | Give a lock up. |
 | `rem a b` | What is left over from truncate, which has the sign of a. |
@@ -186,9 +224,11 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `remove-duplicates s &key (test #'eql)` | A sequence with each thing in it only once, where it was last. |
 | `remove-if f s &key (key #'identity)` | A sequence without the elements that something is true of. |
 | `remove-if-not f s &key (key #'identity)` | Only the elements that something is true of. |
+| `rename-file name new` | Give a file another name, which can be in another folder. There mustn't be one of that name. **Returns** the new name. |
 | `report c` | What a condition says. Ours, not Common Lisp's, where printing the condition does it. **Returns** a string. |
 | `rest x` | The list without its first element. The same as cdr. |
 | `reverse s` | A sequence in the opposite order. |
+| `round a &optional (b 1)` | The nearest whole number. Halves go to the even one. **Returns** the whole number, and what is left over. |
 | `rplaca c v` | Change the car of a cons. **Returns** the cons. |
 | `rplacd c v` | Change the cdr of a cons. **Returns** the cons. |
 | `save-world &optional (name *world-file*)` | Save everything. The machine starts with it from then on. Ours, not Common Lisp's. **Returns** the name. |
@@ -199,6 +239,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `shadow names &optional (package *package*)` | Give a package symbols of its own, in place of those of the same name in the packages that it uses. **Returns** T. |
 | `signal c` | Offer a condition to the handlers, the newest first. One from handler-case doesn't come back. While a function runs, only the handlers older than it are there. **Returns** NIL, if nothing took it. |
 | `signum n` | Its sign : 1, 0 or -1. |
+| `sin x` | The sine of an angle. |
 | `sleep seconds` | Wait. |
 | `slot-boundp x name` | Has a slot got a value ? |
 | `slot-makunbound x name` | Take a slot's value away. **Returns** the instance. |
@@ -206,8 +247,10 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `some f s &rest more` | Is something true of any element ? It stops at the first. **Returns** what the function returned, or NIL. |
 | `sort s before &key (key #'identity)` | Put a sequence in order, by merging, so equal things stay in the order that they were in. **Returns** the sequence in order. |
 | `special-variable-p s` | Has defvar or something like it made this a special variable ? |
+| `sqrt x` | A square root, as a float. |
 | `stable-sort s before &key (key #'identity)` | The same as sort, which is stable here. |
 | `start-thread f &key (name "Thread")` | Start a function in a thread of its own. An error in it is reported, and ends only that thread. **Returns** the thread. |
+| `streamp x` | Is it a stream ? |
 | `string x` | Make something a string. |
 | `string-downcase s` | A copy of a string in small letters. |
 | `string-equal a b` | Are two strings the same but for capitals ? |
@@ -227,15 +270,17 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `symbol-plist s` | All of a symbol's properties, as (key value key value ...). |
 | `symbol-value s` | The value of a special variable, by its symbol. There are no checks : see boundp. |
 | `symbolp x` | Is it a symbol ? NIL is one. |
-| `terpri` | Start a new line. **Returns** NIL. |
+| `tan x` | The tangent of an angle. |
+| `terpri &optional to` | Start a new line. **Returns** NIL. |
 | `third x` | The third element of a list, or NIL if there isn't one. |
 | `thread-alive-p x` | Has a thread not ended ? |
 | `thread-yield` | Let the other threads have a turn. |
 | `throw tag value` | Leave everything up to the catch with the same tag. |
-| `truncate a &optional (b 1)` | Divide whole numbers, and drop the fraction, so that it rounds towards 0. **Returns** how many times it goes, and what is left over. |
+| `truncate a &optional (b 1)` | Divide, and drop the fraction, so that it rounds towards 0. **Returns** how many times it goes, and what is left over. |
 | `type-of x` | What type something is. **Returns** a symbol, which is its name for a structure. |
 | `typep x type` | Is something of a type ? |
 | `union a b &key (test #'eql)` | What is in either list. |
+| `unread-char c &optional s` | Put back the character that was just read. |
 | `upper-case-p c` | Is it a capital letter ? |
 | `use-package packages &optional (package *package*)` | See all that other packages export. It is an error if there would then be two symbols of one name. **Returns** T. |
 | `values &rest l` | Return several values, up to four, or none. |
@@ -243,9 +288,13 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `vector &rest l` | Make a vector from its elements. |
 | `vectorp x` | Is it a vector ? Here a string isn't, as it is in Common Lisp. |
 | `wait-until f` | Wait until something is true. |
+| `write-byte n to` | Write a byte. **Returns** the byte. |
+| `write-char c &optional to` | Print a character as it is. **Returns** the character. |
 | `write-file name text` | Write a whole file, in place of any that was there. Ours, not Common Lisp's. **Returns** the name. |
-| `write-line s` | Print a string, and then start a new line. **Returns** the string. |
-| `write-string s` | Print a string as it is. **Returns** the string. |
+| `write-line s &optional to` | Print a string, and then start a new line. **Returns** the string. |
+| `write-sequence x to &key (start 0) end` | Write a string, or a vector of bytes or characters. **Returns** x. |
+| `write-string s &optional to &key (start 0) end` | Print a string as it is. **Returns** the string. |
+| `y-or-n-p &optional (text "") &rest arguments` | Ask a question, until the answer is y or n. **Returns** T for yes. |
 | `zerop n` | Is it 0 ? |
 
 ## Macros
@@ -259,17 +308,17 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `decf place &optional (by 1)` | Subtract from a place. **Returns** the new value. |
 | `declaim &rest what` | Common Lisp's advice to its compiler. It is ignored. |
 | `defclass name supers slots &rest options` | Define a class. It can be done again at any time : instances get the new slots, and keep the values of those that stay. **Returns** the name. |
-| `defconstant name value` | Define something that shouldn't change. Here nothing stops it. **Returns** the name. |
+| `defconstant name value &optional text` | Define something that shouldn't change. Here nothing stops it. **Returns** the name. |
 | `defgeneric name parameters &rest options` | Say that a function is generic. defmethod does it too, so this is only needed to describe one. **Returns** the name. |
 | `define-condition name parents slots &rest options` | Define a type of condition, as a structure. |
 | `defmacro name parameters &rest body` | Define a macro : a function that is given what was typed, and returns what to compile instead. **Returns** the name. |
 | `defmethod name &rest rest` | Define a method : what a generic function does for arguments of some classes. In it, (call-next-method) does what the next most particular one would have done, and (next-method-p) says whether there is one. **Returns** the name. |
 | `defpackage name &rest options` | Define a package. **Returns** the package. |
-| `defparameter name value` | Define a special variable, and give it this value even if it has one. **Returns** the name. |
+| `defparameter name value &optional text` | Define a special variable, and give it this value even if it has one. **Returns** the name. |
 | `defsetf name setter` | Say how setf changes a place. |
 | `defstruct what &rest slots` | Define a type of structure. **Returns** the name. |
-| `defun name parameters &rest body` | Define a function. **Returns** the name. |
-| `defvar name &optional (value nil given)` | Define a special variable. If it has a value already it keeps it. **Returns** the name. |
+| `defun name parameters &rest body` | Define a function. A string at the start of the body is its documentation. **Returns** the name. |
+| `defvar name &optional (value nil given) text` | Define a special variable. If it has a value already it keeps it. **Returns** the name. |
 | `destructuring-bind pattern form &rest body` | Take a list apart by a pattern that is like a function's parameters, with &optional, &key and lists inside it. |
 | `do variables (test &rest results) &rest body` | A loop with variables that change together each time. |
 | `do-symbols what &rest body` | Do the body for each of a package's own symbols. Common Lisp's does those that it uses, too. |
@@ -301,8 +350,11 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `when test &rest body` | Do the body if the test is true. **Returns** the value of the last form, or NIL if the test is false. |
 | `while test &rest body` | Repeat while the test is true. Ours, not Common Lisp's. The compiler only knows %while, which has no block for return to leave. **Returns** NIL, unless return is used. |
 | `with-accessors slots x &rest body` | Use accessors as if they were variables. |
+| `with-input-from-string binding &rest body` | Read from a string. **Returns** what the body does. |
 | `with-lock lock &rest body` | Do something while no other thread has a lock. |
-| `with-output-to-string ignored &rest body` | Collect what is printed. **Returns** a string. |
+| `with-open-file binding &rest body` | Open a file, use it, and close it. **Returns** what the body does. |
+| `with-open-stream binding &rest body` | Use a stream, and close it however that ends. If it isn't by getting to the end of the body, a file that was being written is left as it was before. **Returns** what the body does. |
+| `with-output-to-string binding &rest body` | Collect what is printed to a stream. If the name is \*standard-output\*, that is all printing. **Returns** a string. |
 | `with-slots slots x &rest body` | Use slots as if they were variables. |
 | `without-interrupts &rest body` | Keep other threads from running while the body does. It should be short. |
 
@@ -317,8 +369,8 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*change-system*` | T if the system's own functions can be defined again. |
 | `*character-names*` | The characters that have names, as (code . name). |
 | `*classes*` | The names of every class, so that those which inherit from one that changes can be found. |
-| `*column-zero*` | Not used yet. It is for ~&, which needs to know if a line has been started. |
 | `*debugger*` | The function to call with a condition that nothing has handled. |
+| `*error-output*` | Where a program should print what has gone wrong. |
 | `*generics*` | The names of every generic function. |
 | `*gensyms*` | How many gensym has made. |
 | `*handlers*` | What handles conditions now, as (type . tag) from handler-case, or (type . function) from handler-bind, the newest first. |
@@ -328,14 +380,20 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*nil-properties*` | NIL's property list. It is a cons, and so has no slot for one. |
 | `*package*` | The package that names are looked for in. It is NIL until packages.lisp has started them. |
 | `*packages*` | Every package. |
-| `*print-to*` | Where printing goes : T for the screen, or a list that the characters' codes are put in, the last first. |
+| `*query-io*` | What to ask a person questions on. |
 | `*report-with*` | How a message is filled in. The library sets it, as format is there. |
 | `*seed*` | Where random has got to. Set it to have the same numbers again. |
+| `*standard-input*` | Where reading is from, if nothing else is said. |
+| `*standard-output*` | Where printing goes : a stream (streams.lisp). Inside this file it can also be a list, which the characters' codes are put in, the last first, and until there are streams it is T, for the screen. |
+| `*stream-put*` | The function that gives a stream one character, as (function stream code), which streams.lisp sets. |
 | `*syntax*` | Names that have neither a function nor a value, but which macros and the compiler look for in what is typed. |
+| `*terminal-io*` | The screen and the keyboard, as a stream. |
 | `*text*` | What is being read. |
 | `*threads*` | Every thread that hasn't ended, the newest first. The first is made when it is wanted. |
+| `*trace-output*` | Where a program should print what is for finding faults. |
 | `*world-file*` | Where the machine starts from, and save-world saves to. |
 | `*write-structure*` | The function that prints a structure, which objects.lisp sets, or NIL. |
+| `pi` | The ratio of a circle's circumference to its diameter. |
 
 ## Structures, and conditions
 
@@ -343,12 +401,15 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | --- | --- |
 | `class` | A class. supers are names. direct is its own slots and slots includes those that it inherits, each as (name initargs initform-function). names is the slots' names in the order that instances have them. |
 | `condition` | What every condition is. message is its text, and things are what it is about. |
+| `end-of-file` | There is nothing more to read. |
 | `end-of-text` | Reading stopped in the middle of something. The listener then waits for the rest. |
 | `error` | Every error's type. |
+| `file-error` | Something is wrong with a file. |
 | `generic` | A generic function. methods are lists of (qualifier specialisers function), and cache is what was worked out for each list of classes, or NIL if a method depends on a particular object. |
 | `kernel-error` | An error that the kernel found, in C. |
 | `lock` | Something that only one thread can have at a time. |
 | `package` | A package. uses is a list of packages, exports the names that others can use, and table its own symbols by name, each in a list of one, as a symbol can be NIL. They are slots 1 to 5. setf doesn't know them while the first world is made. |
 | `simple-error` | What error makes when it is given text. |
+| `stream` | Something to read from, or print to. direction is :input, :output, :io or :closed. text is what there is to read, and at how far that has got, or what has been written, and at how much of it there is. file is the name, if it is one. writer, if there is one, is given each character's code instead. reader gives another line when text runs out, or NIL if there will never be one. fresh is T at the start of a line. |
 | `thread` | A thread. id is the kernel's number, or NIL when it has ended. result is what its function returned, and problem the condition that ended it, if one did. |
 | `type-error` | Something was of the wrong type. datum is what it was, and expected-type what it should have been. |

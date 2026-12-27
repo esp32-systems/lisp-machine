@@ -410,5 +410,9 @@
            (format stream ")")))
   x)
 
-;;; Print a structure of any kind. The printer calls it.
-(setq *write-structure* (lambda (x) (print-object x *print-to*)))
+;;; Print a structure of any kind. The printer calls it. While the printer is making a string there is no stream, so one is made.
+(setq *write-structure*
+  (lambda (x)
+    (if (listp *standard-output*)
+        (%write-string (let ((*standard-output* (make-string-output-stream))) (print-object x *standard-output*) (get-output-stream-string *standard-output*)))
+        (print-object x *standard-output*))))

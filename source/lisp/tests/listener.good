@@ -5,7 +5,7 @@ Error : UNDEFINED-THING isn't a FUNCTION
 Error : there is no value for NOWHERE, in EVAL
 Error : wrong number of arguments, 2, in FACT
 Error : division by 0, in REM
-(2 0.250000 -3.500000 1.250000)
+(2 0.25 -3.5 1.25)
 Error : division by 0, in TRUNCATE
 FOREVER
 Error : the stack is full, in FOREVER
@@ -25,7 +25,7 @@ Error : there is no such keyword argument :Q
 0
 Error : nothing catches NOBODY, in THROW
 Error : there is no such element 2 #(1 2)
-(1.500000 #\a "s" :K Q #<Function FACT> #<HASH-TABLE>)
+(1.5 #\a "s" :K Q #<Function FACT> #<HASH-TABLE>)
 MANY
 50000
 COMPILED

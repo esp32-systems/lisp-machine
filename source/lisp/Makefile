@@ -16,8 +16,8 @@ COMPILER = $(addprefix compiler/,assembler.lisp analyse.lisp generate.lisp primi
 RUNTIME = base/macros.lisp $(addprefix runtime/,numbers.lisp data.lisp text.lisp structures.lisp)
 EVERYTHING = $(RUNTIME) $(COMPILER) runtime/evaluate.lisp
 
-.PHONY: world threads objects comments documents test language analyse assembler branches first runtime self listener library
-test: language analyse assembler branches first runtime self listener library documents comments objects threads
+.PHONY: world streams threads objects comments documents test language analyse assembler branches first runtime self listener library
+test: language analyse assembler branches first runtime self listener library documents comments objects threads streams
 
 language:
 	$(LISP) base/macros.lisp tests/base.lisp
@@ -81,10 +81,11 @@ library: $(OUT)/kerneltest $(OUT)/listener.world
 
 # The world that lispm starts with
 world: $(ROOT)/build/lispm.world
-$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/listener.lisp ../bootstrap/lisp.py ../scripts/privatenames.py
+$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/streams.lisp runtime/describe.lisp runtime/listener.lisp ../bootstrap/lisp.py ../scripts/privatenames.py ../scripts/languagedoc.py
 	mkdir -p $(OUT)
 	python3 ../scripts/privatenames.py > $(OUT)/private.lisp
-	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/listener.lisp $(OUT)/private.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
+	python3 ../scripts/languagedoc.py lisp > $(OUT)/documentation.lisp
+	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/streams.lisp runtime/describe.lisp runtime/listener.lisp $(OUT)/documentation.lisp $(OUT)/private.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
 	$(LISP) base/macros.lisp $(COMPILER) $(OUT)/lispm-make.lisp
 
 # Every example in the documents
@@ -108,3 +109,9 @@ threads: $(OUT)/kerneltest $(ROOT)/build/lispm.world
 	diff tests/threads.good $(OUT)/threads.out
 	$(OUT)/kerneltest $(ROOT)/build/lispm.world always < tests/threads-short.txt | tail -n +3 > $(OUT)/threads-short.out
 	diff tests/threads-short.good $(OUT)/threads-short.out && echo "Threads are right"
+
+# Streams and files, with a storage that is new each time
+streams: $(OUT)/kerneltest $(ROOT)/build/lispm.world
+	rm -rf $(OUT)/storage && mkdir -p $(OUT)/storage
+	STORAGE=$(OUT)/storage $(OUT)/kerneltest $(ROOT)/build/lispm.world < tests/streams.txt | tail -n +3 > $(OUT)/streams.out
+	diff tests/streams.good $(OUT)/streams.out && echo "Streams are right"

@@ -9,11 +9,13 @@ The language is a part of Common Lisp. What is here has Common Lisp's names, and
 | Special forms | `quote function lambda if progn setq let let* flet labels macrolet block return-from symbol-macrolet tagbody go catch throw unwind-protect multiple-value-call multiple-value-prog1 the declare` |
 | Functions | Closures, `&optional`, `&rest`, `&key`, with defaults and "supplied" variables, multiple values. A call in the last place is a jump, so a loop can be written as recursion |
 | Macros | `defmacro`, with `&rest` and backquote |
-| Numbers | Whole numbers of any size, and single floats |
+| Numbers | Whole numbers of any size, and single floats. `sqrt exp log sin cos tan asin acos atan expt`, and `floor ceiling truncate round` of both kinds |
+| Streams | `with-open-file`, `open`, `close`, `read`, `read-line`, `read-char`, `peek-char`, `read-byte`, `write-char`, `write-byte`, `with-output-to-string`, `with-input-from-string`, `*standard-output*` and the rest |
+| Asking | `documentation`, `describe`, `apropos` |
 | Data | Lists, vectors, strings, symbols, characters, hash tables (`eq`, `eql`, `equal`), structures with `:include` |
 | Control | `loop` (below), `do`, `dolist`, `dotimes`, `case`, `ecase`, `typecase` |
 | Errors | `handler-case`, `handler-bind`, `ignore-errors`, `define-condition`, `error`, `signal`, `assert` |
-| Text | `format` with `~a ~s ~d ~x ~b ~o ~f ~c ~p ~% ~& ~~ ~{ ~} ~[ ~] ~^`, and widths |
+| Text | `format` with `~a ~s ~d ~x ~b ~o ~f ~c ~p ~% ~& ~~ ~{ ~} ~[ ~] ~@[ ~] ~^`, and widths |
 
 `loop` knows `for` (`from to below by in on across = then being the hash-keys`), `with repeat while until do collect append sum count maximize minimize always thereis when unless else return finally`.
 
@@ -22,15 +24,14 @@ The language is a part of Common Lisp. What is here has Common Lisp's names, and
 | Missing | Instead, for now |
 | --- | --- |
 | In CLOS : metaclasses, `change-class`, `:allocation :class`, other method combinations, `shared-initialize`, `slot-missing` and its like | |
-| Streams : `with-open-file`, `read-line` from a file | `read-file` and `write-file`, which do whole files (`api.md`) |
+| `:io` for `open`, patterns in `directory`, pathnames | A name is a string |
 | Fractions, double floats, complex numbers | `(/ 1 3)` is a float |
-| `sqrt`, `exp`, `log`, `sin` and the rest. `floor` and `truncate` of a float | |
 | Arrays of more than one dimension, and fill pointers | A vector of vectors |
 | `setf` of `(values ...)`, `progv`, `define-compiler-macro` | `multiple-value-setq` |
 | Restarts, and the debugger | `handler-case` |
-| `documentation`, `disassemble` | |
+| `disassemble` | |
 
-Streams, `documentation` and the debugger are in the plan for version 1.0.
+The debugger is in the plan for version 1.0.
 
 ## Packages
 
@@ -99,7 +100,7 @@ Where a class is reached in two ways, it goes where it was last, which nearly al
 > (/ 10 5)
 2
 > (/ 1 4)
-0.250000
+0.25
 ```
 
 **The error's text comes from `report`.** In Common Lisp you would print the condition with `~a`.
@@ -108,6 +109,12 @@ Where a class is reached in two ways, it goes where it was last, which nearly al
 > (handler-case (error "No ~a" 'milk) (error (e) (report e)))
 "No MILK"
 ```
+
+**`print` starts a new line after what it prints**, not before it.
+
+**A file is held whole while it is open.** What is printed to one goes to the storage when it is closed, or by `finish-output`. If a program stops in the middle of `with-open-file`, the file is as it was before.
+
+**Any stream can do characters and bytes**, so `:element-type` is ignored. `directory` takes a folder, and gives the names in it.
 
 **`elt` past the end of a list is `NIL`**, where Common Lisp has an error. Past the end of a vector is an error in both.
 
@@ -131,15 +138,13 @@ Error : there is no such element 9 #(1 2)
 3. Look it up above, or see if it is easily written. A missing function can often be supplied in a line, such as
 
 ```lisp
-> (defun sqrt (n)
-    (let ((x (* n 1.0)))
-      (dotimes (i 30 x) (setf x (/ (+ x (/ n x)) 2)))))
-SQRT
-> (sqrt 16)
-4.000000
+> (defun hypotenuse (a b) (sqrt (+ (* a a) (* b b))))
+HYPOTENUSE
+> (hypotenuse 3 4)
+5.0
 ```
 
-Libraries from Quicklisp won't load, as nearly all of them need streams and ASDF.
+Libraries from Quicklisp won't load, as nearly all of them need ASDF, and much that is in the list above.
 
 ## Other Lisps
 

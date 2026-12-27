@@ -69,10 +69,11 @@
 ;;; A number to a power.
 ;;;
 ;;;     base  the number
-;;;     n     the power, a whole number. If it is negative the answer is 1 divided by the positive one
+;;;     n     the power. If it is negative the answer is 1 divided by the positive one
 (defun expt (base n)
-  (if (< n 0) (/ 1 (expt base (- n)))
-      (let ((r 1)) (%while (> n 0) (when (oddp n) (setq r (* r base))) (setq n (ash n -1)) (when (> n 0) (setq base (* base base)))) r)))
+  (cond ((floatp n) (%service 23 9 base n))
+        ((< n 0) (/ 1 (expt base (- n))))
+        (t (let ((r 1)) (%while (> n 0) (when (oddp n) (setq r (* r base))) (setq n (ash n -1)) (when (> n 0) (setq base (* base base)))) r))))
 
 ;;; The whole part of a square root, by Newton's method.
 ;;;
@@ -83,12 +84,80 @@
         (%while (< y x) (setq x y) (setq y (ash (+ x (truncate n x)) -1)))
         x)))
 
-;;; Divide whole numbers, and round up.
+;;; Divide, and round up.
 ;;;
-;;;     a        a whole number
+;;;     a        a number
 ;;;     b        what to divide it by, 1 if not given
 ;;;     Returns  how many times it goes, and what is left over, which isn't positive if b is
 (defun ceiling (a &optional (b 1)) (let ((q (- (floor (- a) b)))) (values q (- a (* q b)))))
+
+;;; The nearest whole number. Halves go to the even one.
+;;;
+;;;     a        a number
+;;;     b        what to divide it by, 1 if not given
+;;;     Returns  the whole number, and what is left over
+(defun round (a &optional (b 1))
+  (multiple-value-bind (q r) (floor a b)
+    (let ((twice (* 2 (abs r))) (whole (abs b)))
+      (if (or (> twice whole) (and (= twice whole) (oddp q))) (values (+ q 1) (- r b)) (values q r)))))
+
+;;; A number as a float. They have 24 bits, which is about 7 digits.
+;;;
+;;;     x     the number
+;;;     like  is ignored, as there is only one kind
+(defun float (x &optional like) (%service 4 0 x 0.0))
+
+;;; The ratio of a circle's circumference to its diameter.
+(defvar pi 3.1415927)
+
+;;; A square root, as a float.
+;;;
+;;;     x  a number that isn't negative
+(defun sqrt (x) (when (< x 0) (error "there are no complex numbers, for the square root of" x)) (%service 23 0 x nil))
+
+;;; e to a power.
+;;;
+;;;     x  the power
+(defun exp (x) (%service 23 1 x nil))
+
+;;; A logarithm.
+;;;
+;;;     x     a number more than 0
+;;;     base  its base, which is e if not given
+(defun log (x &optional base)
+  (when (<= x 0) (error "there is no logarithm of" x))
+  (if base (/ (log x) (log base)) (%service 23 2 x nil)))
+
+;;; The sine of an angle.
+;;;
+;;;     x  the angle, in radians
+(defun sin (x) (%service 23 3 x nil))
+
+;;; The cosine of an angle.
+;;;
+;;;     x  the angle, in radians
+(defun cos (x) (%service 23 4 x nil))
+
+;;; The tangent of an angle.
+;;;
+;;;     x  the angle, in radians
+(defun tan (x) (%service 23 5 x nil))
+
+;;; The angle that has this sine.
+;;;
+;;;     x  -1 to 1
+(defun asin (x) (when (> (abs x) 1) (error "no angle has the sine" x)) (%service 23 6 x nil))
+
+;;; The angle that has this cosine.
+;;;
+;;;     x  -1 to 1
+(defun acos (x) (when (> (abs x) 1) (error "no angle has the cosine" x)) (%service 23 7 x nil))
+
+;;; The angle that has this tangent, or the angle of the point (x,y).
+;;;
+;;;     y  the tangent, or how far up the point is
+;;;     x  how far along it is, if it is given
+(defun atan (y &optional (x 1)) (%service 23 8 y x))
 
 ;;; Is it a number ?
 ;;;
@@ -677,8 +746,12 @@
 
 ;;; Read the first form in a string. It isn't run.
 ;;;
-;;;     s  the string
-(defun read-from-string (s) (let ((*text* s) (*at* 0)) (%read)))
+;;;     s          the string
+;;;     eof-error  T for an error if there is nothing in it, which is usual
+;;;     eof-value  what to return then if not
+;;;     Returns    the form, and how far it got
+(defun read-from-string (s &optional (eof-error t) eof-value)
+  (let ((*text* s) (*at* 0)) (if (or eof-error (%skip)) (let ((x (%read))) (values x (min *at* (%size s)))) eof-value)))
 
 ;;; What prin1 would print, as a string.
 ;;;
@@ -693,16 +766,16 @@
 ;;; Print something as it would be typed, with quotes round strings.
 ;;;
 ;;;     x        anything
+;;;     to       a stream, if it isn't to go to *standard-output*
 ;;;     Returns  x
-(defun prin1 (x) (%write x t) x)
+(defun prin1 (x &optional to) (%printing to (%write x t)) x)
 
-;;; Collect what is printed.
+;;; Collect what is printed, quickly. with-output-to-string is the one for everybody.
 ;;;
-;;;     ignored  (name), which Common Lisp has for its stream. Here all printing is collected
 ;;;     body     what prints
 ;;;     Returns  a string
-(defmacro with-output-to-string (ignored &rest body)
-  `(let ((*print-to* nil)) ,@body (%string-of (mapcar #'code-char (nreverse *print-to*)))))
+(defmacro %collecting (&rest body)
+  `(let ((*standard-output* nil)) ,@body (%string-of (mapcar #'code-char (nreverse *standard-output*)))))
 
 ;;; Places. These work out the parts of a place only once, unlike the ones the compiler began with.
 
@@ -964,20 +1037,28 @@
 
 ;;; format : ~a ~s ~d ~x ~b ~o ~c ~% ~& ~~ ~f, with a width and a padding character, ~{ ~}, ~[ ~; ~], ~^ and ~p
 
-;;; Not used yet. It is for ~&, which needs to know if a line has been started.
-(defvar *column-zero* nil)
+;;; Is what is printed next going to be at the start of a line ?
+(defun %at-start ()
+  (let ((to *standard-output*)) (cond ((eq to t) nil) ((listp to) (or (null to) (eq (car to) 10))) (t (%slot to 8)))))
+
+;;; Start a new line, unless this is the start of one.
+;;;
+;;;     to       a stream, if it isn't to go to *standard-output*
+;;;     Returns  T if it did
+(defun fresh-line (&optional to) (%printing to (if (%at-start) nil (progn (%write-code 10) t))))
 
 ;;; Print text, with things filled in : ~a for people, ~s as typed, ~d a number, ~x ~b ~o in other bases, ~5,2f
 ;;; with a point, ~c a character, ~% a new line, ~{ ~} for each of a list, ~[ ~; ~] to choose, and ~p for a plural
 ;;; s.
 ;;;
-;;;     to         T for the screen, or NIL to return a string
+;;;     to         T for *standard-output*, or a stream, or NIL to return a string
 ;;;     text       the text
 ;;;     arguments  what to fill in
 ;;;     Returns    NIL, or the string
 (defun format (to text &rest arguments)
-  (cond (to (let ((*print-to* *print-to*)) (when (eq to t) (setq *print-to* t)) (%format text arguments)) nil)
-        (t (with-output-to-string (s) (%format text arguments)))))
+  (cond ((null to) (%collecting (%format text arguments)))
+        ((eq to t) (%format text arguments) nil)
+        (t (%printing to (%format text arguments)) nil)))
 
 ;;; A whole number as text.
 ;;;
@@ -1065,7 +1146,8 @@
                       (#\d (whole 10)) (#\x (whole 16)) (#\b (whole 2)) (#\o (whole 8))
                       (#\f (%pad (%fixed (next) (cadr numbers)) width #\Space t))
                       (#\c (%write (next) at))
-                      ((#\% #\&) (dotimes (k (or width 1)) (%write-code 10)))
+                      (#\% (dotimes (k (or width 1)) (%write-code 10)))
+                      (#\& (fresh-line) (dotimes (k (- (or width 1) 1)) (%write-code 10)))
                       (#\~ (%write-code 126))
                       (#\p (unless (eql (if colon last (next)) 1) (%write-code 115)))
                       (#\Newline (%while (and (< i n) (eq (aref text i) #\Space)) (setq i (+ i 1))))
@@ -1076,7 +1158,7 @@
                              (when at (setq arguments nil))))
                       (#\[ (let* ((end (%matching text i #\[ #\])) (parts (%split-clauses (%part text i end))) (x (next)))
                              (setq i (+ end 2))
-                             (let ((part (if colon (if x (cadr parts) (car parts)) (nth x parts))))
+                             (let ((part (cond (at (if x (progn (push x arguments) (car parts)) nil)) (colon (if x (cadr parts) (car parts))) (t (nth x parts)))))
                                (when part (setq arguments (%format part arguments))))))
                       (t (error "format doesn't know" c)))))))))
       arguments)))
@@ -1104,19 +1186,20 @@
 ;;; Print a string as it is.
 ;;;
 ;;;     s        the string
+;;;     to       a stream, if it isn't to go to *standard-output*
+;;;     start    the first character to print
+;;;     end      the first not to, if that isn't its end
 ;;;     Returns  the string
-(defun write-string (s) (princ s) s)
+(defun write-string (s &optional to &key (start 0) end)
+  (%printing to (%write-string (if (or end (/= start 0)) (subseq s start end) s)))
+  s)
 
 ;;; Print a string, and then start a new line.
 ;;;
 ;;;     s        the string
+;;;     to       a stream, if it isn't to go to *standard-output*
 ;;;     Returns  the string
-(defun write-line (s) (princ s) (terpri) s)
-
-;;; Wait for a line to be typed.
-;;;
-;;;     Returns  the line, without its end
-(defun read-line () (%read-line))
+(defun write-line (s &optional to) (%printing to (%write-string s) (%write-code 10)) s)
 
 ;;; How long a list is.
 ;;;
@@ -1130,7 +1213,7 @@
 (defun type-of (x)
   (cond ((null x) 'null) ((consp x) 'cons) ((keywordp x) 'keyword) ((symbolp x) 'symbol) ((integerp x) 'integer)
         ((floatp x) 'float) ((stringp x) 'string) ((characterp x) 'character) ((functionp x) 'function)
-        ((vectorp x) 'vector) (t (%structure-type x))))
+        ((vectorp x) 'vector) ((%structurep x) (%slot x 0)) (t t)))
 
 ;;; Common Lisp's advice to its compiler. It is ignored.
 ;;;

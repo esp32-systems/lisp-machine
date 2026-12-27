@@ -30,7 +30,7 @@
 ;;; Read a line, and end Lisp if there will never be another.
 ;;;
 ;;;     Returns  the line
-(defun %typed-line () (or (%read-line) (%service 0 0 nil nil)))
+(defun %typed-line () (or (read-line *terminal-io* nil) (%service 0 0 nil nil)))
 
 ;;; Read lines until the brackets balance.
 ;;;
@@ -47,11 +47,13 @@
 ;;; is done. In front of the prompt is the package, if it isn't the usual one.
 (defun listen-to-user ()
   (%while t
+    (fresh-line)
     (unless (eq *package* (find-package "CL-USER")) (princ (package-name *package*)))
     (princ "> ")
     (handler-case
         (dolist (form (%read-from-user))
           (let ((values (multiple-value-list (eval form))))
+            (fresh-line)
             (dolist (v values) (print v))
             (setq *** **) (setq ** *) (setq * (car values))))
       (error (c) (format t "Error : ~a~%" (report c))))))

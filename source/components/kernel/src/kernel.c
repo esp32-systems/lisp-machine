@@ -17,6 +17,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <math.h>
+#include <dirent.h>
+#include <sys/stat.h>
 #include <setjmp.h>
 #include "kernel_module.h"
 #include "riscv_module.h"
@@ -725,6 +728,8 @@ static uint32_t _AddCode(uint32_t bytes) {
     return at;
 }
 
+static void *_MakeRoom(uint32_t size);
+
 static bool _WriteFile(uint32_t name,uint32_t bytes) {
     if (_TypeOf(bytes) != T_BYTES && _TypeOf(bytes) != T_STRING) _Error("can't be written :",bytes);
     FILE *f = fopen(_FileName(name),"wb");
@@ -774,12 +779,106 @@ static bool _SaveWorld(void) {
     return rename(temporary,name) == 0;
 }
 
+/**
+ * @brief      How big a file is, as a fixnum. A folder is -1, and if there is nothing there it is NIL.
+ */
+static uint32_t _FileSize(uint32_t name) {
+    struct stat s;
+    if (stat(_FileName(name),&s) != 0) return KER_NIL;
+    return S_ISDIR(s.st_mode) ? 0xFFFFFFFF : (uint32_t)s.st_size << 1 | 1;
+}
+
+static bool _RenameFile(uint32_t from,uint32_t to) {
+    char name[512];
+    snprintf(name,sizeof(name),"%s",_FileName(from));
+    return rename(name,_FileName(to)) == 0;
+}
+
+/**
+ * @brief      The names in a folder, each with a new line after it, and folders with a / before that.
+ *
+ * @return     A string, or NIL if it can't be read
+ */
+static uint32_t _ReadFolder(uint32_t name) {
+    char folder[512],path[800];
+    snprintf(folder,sizeof(folder),"%s",_FileName(name));
+    DIR *d = opendir(folder);
+    if (d == NULL) return KER_NIL;
+    char *text = _MakeRoom(1);
+    uint32_t size = 0;
+    for (struct dirent *f = readdir(d);f != NULL && text != NULL;f = readdir(d)) {
+        if (strcmp(f->d_name,".") == 0 || strcmp(f->d_name,"..") == 0) continue;
+        struct stat s;
+        snprintf(path,sizeof(path),"%s/%s",folder,f->d_name);
+        const bool isFolder = stat(path,&s) == 0 && S_ISDIR(s.st_mode);
+        char *more = _MakeRoom(size + strlen(f->d_name) + 3);
+        if (more != NULL) { memcpy(more,text,size);size += sprintf(more + size,"%s%s\n",f->d_name,isFolder ? "/" : ""); }
+        free(text);
+        text = more;
+    }
+    closedir(d);
+    if (text == NULL) _Error("there is no memory for the folder",name);
+    text[size] = '\0';
+    const uint32_t s = _MakeString(text);
+    free(text);
+    return s;
+}
+
+/**
+ * @brief      The functions of floats. The second number is only for some.
+ */
+static uint32_t _FloatFunction(int op,uint32_t v,uint32_t w) {
+    const float f = _ToFloat(v);
+    switch (op) {
+        case 0:     return _FromFloat(sqrtf(f));
+        case 1:     return _FromFloat(expf(f));
+        case 2:     return _FromFloat(logf(f));
+        case 3:     return _FromFloat(sinf(f));
+        case 4:     return _FromFloat(cosf(f));
+        case 5:     return _FromFloat(tanf(f));
+        case 6:     return _FromFloat(asinf(f));
+        case 7:     return _FromFloat(acosf(f));
+        case 8:     return _FromFloat(atan2f(f,_ToFloat(w)));
+        case 9:     return _FromFloat(powf(f,_ToFloat(w)));
+        default:    _Error("no such function,",op * 2 + 1);
+    }
+    return KER_NIL;
+}
+
+/**
+ * @brief      A float as the shortest text that is read back as the same one. There is always a point, and
+ *             an exponent if it is very big or small.
+ */
+static uint32_t _FloatText(uint32_t v) {
+    char text[80],digits[64];
+    const float f = _ToFloat(v);
+    if (isnan(f) || isinf(f)) return _MakeString(isnan(f) ? "#<Not a number>" : (f < 0) ? "#<-Infinity>" : "#<Infinity>");
+    int n = 0;
+    do snprintf(text,sizeof(text),"%.*e",n++,f); while (n < 9 && strtof(text,NULL) != f); // d.ddde+dd
+    const int power = atoi(strchr(text,'e') + 1);
+    if (f != 0 && (power < -3 || power > 6)) {
+        *strchr(text,'e') = '\0';
+        snprintf(digits,sizeof(digits),"%.40s%s",text,(strchr(text,'.') == NULL) ? ".0" : "");
+        snprintf(text,sizeof(text),"%se%d",digits,power);
+    } else snprintf(text,sizeof(text),"%.*f",(n - 1 - power > 1) ? n - 1 - power : 1,f);
+    return _MakeString(text);
+}
+
+/**
+ * @brief      Read a float. Lisp has made sure that it looks like one.
+ */
+static uint32_t _ReadFloat(uint32_t s) {
+    char text[64];
+    if (_TypeOf(s) != T_STRING) _Error("not a string :",s);
+    snprintf(text,sizeof(text),"%.*s",(int)(*_At(s - 4) >> 8),(const char *)_At(s));
+    return _FromFloat(strtof(text,NULL));
+}
+
 static void _WriteOut(int c) { putchar(c); }
 static int _ReadIn(void) { return getchar(); }
 static void (*writer)(int) = _WriteOut;
 static int (*reader)(void) = _ReadIn;
 static void _Rest(void);
-static void *_MakeRoom(uint32_t size);
 
 void KERSetText(void (*write)(int),int (*read)(void)) { writer = write;reader = read; }
 
@@ -974,6 +1073,22 @@ static void _KService(void) {
             if (n < MAX_THREADS) { threads[n].isForever = false;threads[n].wake = _Now(); }
             break;
         }
+        case 18:
+            x[A0] = _FileSize(a[0]);break;
+        case 19:
+            x[A0] = (remove(_FileName(a[0])) == 0) ? 1 : KER_NIL;break;
+        case 20:
+            x[A0] = _RenameFile(a[0],a[1]) ? 1 : KER_NIL;break;
+        case 21:
+            x[A0] = (mkdir(_FileName(a[0]),0777) == 0) ? 1 : KER_NIL;break;
+        case 22:
+            x[A0] = _ReadFolder(a[0]);break;
+        case 23:
+            x[A0] = _FloatFunction((int32_t)a[0] >> 1,a[1],a[2]);break;
+        case 24:
+            x[A0] = _FloatText(a[0]);break;
+        case 25:
+            x[A0] = _ReadFloat(a[0]);break;
         default:
             _Error("no such service,",x[A0]);
     }

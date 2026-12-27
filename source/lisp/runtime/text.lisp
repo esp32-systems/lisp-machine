@@ -7,13 +7,37 @@
 ;;;
 ;;; *******************************************************************************************
 
-;;; Where printing goes : T for the screen, or a list that the characters' codes are put in, the last first.
-(defvar *print-to* t)
+;;; Where printing goes : a stream (streams.lisp). Inside this file it can also be a list, which the characters' codes are put in, the last
+;;; first, and until there are streams it is T, for the screen.
+(defvar *standard-output* t)
+
+;;; The screen and the keyboard, as a stream.
+(defvar *terminal-io* t)
+
+;;; The function that gives a stream one character, as (function stream code), which streams.lisp sets.
+(defvar *stream-put* nil)
 
 ;;; Print one character.
 ;;;
 ;;;     n  its code
-(defun %write-code (n) (if (eq *print-to* t) (%service 1 n nil nil) (setq *print-to* (cons n *print-to*))))
+(defun %write-code (n)
+  (let ((to *standard-output*))
+    (cond ((eq to t) (%service 1 n nil nil))
+          ((listp to) (setq *standard-output* (cons n to)))
+          (t (funcall *stream-put* to n)))))
+
+;;; The stream that somebody meant.
+;;;
+;;;     to       a stream, or NIL for *standard-output*, or T for the screen
+;;;     Returns  the stream
+(defun %out (to) (cond ((null to) *standard-output*) ((eq to t) *terminal-io*) (t to)))
+
+;;; Print to a stream.
+;;;
+;;;     to    a variable with a stream in it, or NIL for where printing goes already, or T for the screen
+;;;     body  what prints
+(defmacro %printing (to &rest body)
+  `(if ,to (let ((*standard-output* (%out ,to))) ,@body) (progn ,@body)))
 
 ;;; Print a string as it is.
 ;;;
@@ -30,14 +54,10 @@
       (multiple-value-bind (q r) (truncate n 10) (setq digits (cons (+ r 48) digits)) (setq n q)))
     (dolist (d digits) (%write-code d))))
 
-;;; Print a float, always with six places.
+;;; Print a float, in as few digits as will be read back as the same one.
 ;;;
 ;;;     f  the float
-(defun %write-float (f)
-  (when (< f 0) (%write-code 45) (setq f (- 0 f)))
-  (let* ((n (%float-integer (+ (* f 1000000) 0.5))) (whole (truncate n 1000000)) (r (rem n 1000000)))
-    (%write-integer whole) (%write-code 46)
-    (dolist (p '(100000 10000 1000 100 10 1)) (%write-code (+ 48 (rem (truncate r p) 10))))))
+(defun %write-float (f) (%write-string (%service 24 f nil nil)))
 
 ;;; The whole part of a float, taken from its bits. The kernel's division only does whole numbers.
 ;;;
@@ -93,26 +113,29 @@
 ;;;     escape   as for %write
 ;;;     Returns  a string
 (defun %shown (x escape)
-  (let ((codes (let ((*print-to* nil)) (%write x escape) (nreverse *print-to*))))
+  (let ((codes (let ((*standard-output* nil)) (%write x escape) (nreverse *standard-output*))))
     (let ((s (make-string (length codes))) (i 0))
       (dolist (c codes s) (%set-byte s i c) (setq i (+ i 1))))))
 
 ;;; Print something as it would be typed, and then start a new line. Common Lisp's starts the new line first.
 ;;;
 ;;;     x        anything
+;;;     to       a stream, if it isn't to go to *standard-output*
 ;;;     Returns  x
-(defun print (x) (%write x t) (%write-code 10) x)
+(defun print (x &optional to) (%printing to (%write x t) (%write-code 10)) x)
 
 ;;; Print something for people to read, without quotes.
 ;;;
 ;;;     x        anything
+;;;     to       a stream, if it isn't to go to *standard-output*
 ;;;     Returns  x
-(defun princ (x) (%write x nil) x)
+(defun princ (x &optional to) (%printing to (%write x nil)) x)
 
 ;;; Start a new line.
 ;;;
+;;;     to       a stream, if it isn't to go to *standard-output*
 ;;;     Returns  NIL
-(defun terpri () (%write-code 10) nil)
+(defun terpri (&optional to) (%printing to (%write-code 10)) nil)
 
 ;;; Stop Lisp. The program carries on, and says that it has ended.
 ;;;
@@ -190,19 +213,23 @@
         (setq i (+ i 1)))
       (if minus (- 0 n) n))))
 
-;;; Read a number with a point. There are no exponents.
+;;; Read a number with a point or an exponent, as 1.5 -.5 2e10 or 1.0e-3. With only a point at the end, as 12. , it is a whole number.
 ;;;
 ;;;     s        a string that should be nothing else
-;;;     Returns  the float, or NIL if it isn't one
+;;;     Returns  the number, or NIL if it isn't one
 (defun %parse-float (s)
-  (let ((point (dotimes (i (%size s) nil) (when (eq (%byte s i) 46) (return i)))))
-    (when (and point (> (%size s) 1))
-      (let* ((minus (eq (%byte s 0) 45)) (from (if (member (%byte s 0) '(43 45)) 1 0))
-             (whole (if (> point from) (%digits s from point) 0))
-             (places (- (%size s) point 1)) (part (if (> places 0) (%digits s (+ point 1) (%size s)) 0)))
-        (when (and whole part (or (> point from) (> places 0)))
-          (let ((scale 1)) (dotimes (i places) (setq scale (* scale 10)))
-            (let ((f (%service 4 3 (%service 4 0 (+ (* whole scale) part) 0.0) scale))) (if minus (- 0.0 f) f))))))))
+  (let ((i 0) (n (%size s)) (before 0) (after 0) (power nil))
+    (labels ((digits () (let ((from i)) (%while (and (< i n) (>= (%byte s i) 48) (<= (%byte s i) 57)) (setq i (+ i 1))) (- i from)))
+             (sign () (when (and (< i n) (member (%byte s i) '(43 45))) (setq i (+ i 1)))))
+      (sign)
+      (setq before (digits))
+      (when (and (< i n) (eq (%byte s i) 46)) (setq i (+ i 1)) (setq after (digits)))
+      (when (and (< i n) (> (+ before after) 0) (member (%byte s i) '(69 101 70 102 68 100)))
+        (%set-byte (setq s (%part s 0 n)) i 101)        ; f and d mean the same here
+        (setq i (+ i 1)) (sign) (setq power (digits)))
+      (cond ((and (eq i n) (> before 0) (eq (%byte s (- n 1)) 46)) (%parse-integer (%part s 0 (- n 1)) 10))
+            ((and (eq i n) (or (> after 0) (and power (> before 0))) (not (eq power 0))) (%service 25 s nil nil))
+            (t nil)))))
 
 ;;; Read some digits from the middle of a string, with no sign.
 ;;;

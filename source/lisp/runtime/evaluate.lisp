@@ -91,7 +91,20 @@
 ;;;     Returns  the name
 (defun %define-macro (name f) (%may-define name) (%put name '%macro f) name)
 
-;;; Define a function.
+;;; Keep a function's or variable's text for documentation.
+;;;
+;;;     name     its name
+;;;     text     the text
+(defun %document (name text) (%put name '%documentation (cons nil text)) name)
+
+;;; The text that a function's body starts with, as code to keep it. If it is the whole body then it is what is returned, and not that.
+;;;
+;;;     name     the function's name
+;;;     body     its forms
+;;;     Returns  a list, of nothing or a form
+(defun %document-body (name body) (if (and (stringp (car body)) (cdr body)) `((%document ',name ,(car body))) nil))
+
+;;; Define a function. A string at the start of the body is its documentation.
 ;;;
 ;;;     name        its name, or (setf name) for a function that setf calls, with the new value first
 ;;;     parameters  can have &optional, &rest and &key
@@ -100,7 +113,7 @@
 (defmacro defun (name parameters &rest body)
   (if (consp name)                                      ; (setf something)
       `(progn (defun ,(%setf-symbol (cadr name)) ,parameters (block ,(cadr name) ,@body)) ',name)
-      `(%define ',name (%named-lambda ,name ,parameters (block ,name ,@body)))))
+      `(progn ,@(%document-body name body) (%define ',name (%named-lambda ,name ,parameters (block ,name ,@body))))))
 
 ;;; Define a macro : a function that is given what was typed, and returns what to compile instead.
 ;;;
@@ -109,29 +122,33 @@
 ;;;     body        returns the new form
 ;;;     Returns     the name
 (defmacro defmacro (name parameters &rest body)
-  `(%define-macro ',name (%named-lambda ,name ,parameters (block ,name ,@body))))
+  `(progn ,@(%document-body name body) (%define-macro ',name (%named-lambda ,name ,parameters (block ,name ,@body)))))
 
 ;;; Define a special variable. If it has a value already it keeps it.
 ;;;
 ;;;     name     its name, which by custom has a star at each end
 ;;;     value    its first value
+;;;     text     its documentation
 ;;;     Returns  the name
-(defmacro defvar (name &optional (value nil given))
-  `(progn (%proclaim-special ',name) ,(if given `(unless (boundp ',name) (setq ,name ,value)) nil) ',name))
+(defmacro defvar (name &optional (value nil given) text)
+  `(progn (%proclaim-special ',name) ,(if given `(unless (boundp ',name) (setq ,name ,value)) nil) ,@(if text `((%document ',name ,text)) nil) ',name))
 
 ;;; Define a special variable, and give it this value even if it has one.
 ;;;
 ;;;     name     its name
 ;;;     value    its value
+;;;     text     its documentation
 ;;;     Returns  the name
-(defmacro defparameter (name value) `(progn (%proclaim-special ',name) (setq ,name ,value) ',name))
+(defmacro defparameter (name value &optional text)
+  `(progn (%proclaim-special ',name) (setq ,name ,value) ,@(if text `((%document ',name ,text)) nil) ',name))
 
 ;;; Define something that shouldn't change. Here nothing stops it.
 ;;;
 ;;;     name     its name
 ;;;     value    its value
+;;;     text     its documentation
 ;;;     Returns  the name
-(defmacro defconstant (name value) `(progn (%proclaim-special ',name) (setq ,name ,value) ',name))
+(defmacro defconstant (name value &optional text) `(defparameter ,name ,value ,@(if text (list text) nil)))
 
 ;;; A listener for tests, on the PC's standard input : a line is a form
 

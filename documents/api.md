@@ -16,8 +16,20 @@ These functions are ours, not Common Lisp's. The examples are run by a test.
 | `(compile nil '(lambda ...))` | Make a function from a list |
 | `(report condition)` | An error, as text |
 | `(save-world)`, `(save-world name)` | Save everything. `/lispm/world` is what the machine starts with |
-| `(read-line)` | A line that is typed |
-| `(write-string text)`, `(write-line text)`, `(princ x)`, `(print x)`, `(format t ...)` | Text on the screen |
+| `(documentation 'car)`, `(describe 'car)`, `(apropos "string")` | What the machine knows about itself |
+
+Text on the screen, and what is typed, are Common Lisp's : `print`, `princ`, `format`, `read-line`, `read`, `y-or-n-p`.
+
+### Files
+
+| Function | |
+| --- | --- |
+| `(with-open-file (s name :direction :output) ...)` | Common Lisp's, for reading or writing a file bit by bit |
+| `(probe-file name)`, `(file-size name)` | Is there one, and how many bytes |
+| `(delete-file name)`, `(rename-file name new)` | |
+| `(directory folder)` | The names in it. Those of folders end with `/` |
+| `(make-directory folder)` | |
+| `(make-function-stream name :writer f :reader g)` | A stream that is whatever you like |
 
 A name that starts with `/` is on the storage : the board's SD card, or the PC's `-storage` directory. The card is shared with other systems, so keep to `/lispm`.
 
@@ -34,6 +46,19 @@ Error : there is no such file "/lispm/nothing"
 3
 > (funcall (compile nil '(lambda (x) (* x 2))) 21)
 42
+```
+
+A stream of your own only needs a function that is given each character's code :
+
+```lisp
+> (defvar *count* 0)
+*COUNT*
+> (defvar *counter* (make-function-stream "Counter" :writer (lambda (code) (incf *count*))))
+*COUNTER*
+> (format *counter* "~a and ~a" 1 2)
+NIL
+> *count*
+7
 ```
 
 Strings are 8 bit, so a file of any kind can be read into one, up to 3.75MB. `(char-code (char s i))` is a byte of it.
@@ -109,5 +134,8 @@ Lisp reaches C through **`%service`**, which has a number and three arguments. `
 | 13, 17 | Sleep, wake one |
 | 15 | Which thread this is |
 | 16 | Milliseconds |
+| 18 to 22 | A file's size, delete, rename, make a folder, read a folder |
+| 23 | Square root, sine and so on |
+| 24, 25 | A float as text, and back |
 
 **`%service` checks very little.** A wrong argument can stop the machine, which the functions around it don't allow. Names that start with `%` are the system's own, and may change.

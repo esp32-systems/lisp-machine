@@ -185,7 +185,7 @@
                  (t (make-simple-error :message what :things things)))))
     (signal c)
     (if *debugger* (funcall *debugger* c))
-    (setq *print-to* t)
+    (setq *standard-output* *terminal-io*)
     (princ "Error : ") (princ (report c)) (terpri)
     (%exit 2)))
 

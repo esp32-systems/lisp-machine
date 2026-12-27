@@ -67,7 +67,7 @@
 - [x] The kernel on the board, running the same world as the PC.
 - [x] The collector, numbers, strings, multiple values, structures, conditions, and compiling while it runs (`eval`, `defun`, `load`).
 - [x] The everyday functions : `format`, `loop`, sorting, sequences, strings, and places worked out only once.
-- [ ] Streams, and documentation strings.
+- [x] Streams, files, maths, and documentation strings.
 - [x] Packages.
 - [x] A simple CLOS.
 - [x] Threads on core 0.
@@ -95,7 +95,7 @@ The system is new, so there is nowhere else to look it up. Every example in thes
 - [x] `tutorial.md` : how to use it, from the first thing typed to a program of your own that is saved. (Windows and the editor are to be added in phase 7.)
 - [x] `language.md` : every function, macro and variable, made from the source.
 - [x] A description of each one in it, from the comments in the source, which every definition has to have : `make -C source/lisp comments` checks.
-- [ ] `documentation`, which gives the same in the machine.
+- [x] `documentation`, which gives the same in the machine.
 - [x] `compatibility.md` : what is the same as Common Lisp, what is different or missing, and how to bring in code from other Lisps.
 - [x] `api.md` : how to get at the machine from Lisp : files, text, and adding to it in C.
 - [ ] The screen, keyboard, mouse, sound, internet and UEXT in it, as each is done.

@@ -1,0 +1,86 @@
+> hello
+"hello"
+> "aB    427
+"
+> "all
+x"
+> (1.5 -0.25 100.0 1.0e10 1.0e-5 3.14159 0.33333334 123456.7 0.1 0.0 1234567.0)
+> (1.4142135 2.7182817 3.0 1.0 1.0 0.7853982 -2.3561945 1.4142135 1267650600228229401496703205376 0.5)
+> ((7 0.5) (-4 0.5) -7 2 4 -2 4 3 1.5 -1.5 3.0)
+> NIL
+> ("first" (A B C) 42 #\Newline #\0 "0" 21 25 1 2 END END)
+> "more"
+> "first
+(a b
+ c) 42 
+0
+1
+2
+more"
+> NIL
+#S(SIMPLE-ERROR :MESSAGE "stop" :THINGS NIL)
+> 29
+> NIL
+> Error : there is no such file "/none"
+> Error : that is the end of #<STREAM /tmp-one>
+> "/tmp-two"
+> (NIL "/tmp-two" 29)
+> ("tmp-two")
+> T
+> NIL
+> (12 (3 4) X :EOF)
+> Error : that stops in the middle of something : #<STREAM String>
+> (ABC 3)
+> "typed line"
+NIL
+> (1 2 3)
+> (5 #\x)
+> 
+> *A*
+> *B*
+> both
+NIL
+> "both
+"
+> #<STREAM Terminal>
+> "#<STREAM String> and #S(LOCK :NAME \"L\" :OWNER NIL)"
+> 100000
+> Is 5 right ? (y or n) Is 5 right ? (y or n) T
+> T
+> Error : that stream can't be written to : #<STREAM String>
+> (3 #(97 98 99 NIL))
+> Error : 7 isn't a STREAM
+> (1+ - + E5 1E 1 0.5 -300.0 1.5 ... A.B)
+> 3
+> "The first half of a cons, which is the first element of a list."
+> MAPCAR is a function.
+  mapcar f l &rest more
+  Call a function with each element of a list, or with the first of several lists, then their seconds, and so on, until one ends. Returns a list of what it returned.
+> HALF
+> (2.5 "Half of a number." "Half of a number.")
+> *SIZE*
+> *SIZE* is a variable. Its value is 10
+  How big it is.
+> "Another."
+> "Another."
+> POINT
+> #S(POINT :X 1 :Y 2) is of the type POINT.
+  X : 1
+  Y : 2
+> POINT is a type, and its slots are X Y.
+> NOTHING-AT-ALL is a symbol, and names nothing.
+> *stream-put*
+input-stream-p s
+open-stream-p s
+output-stream-p s
+STREAM-P
+> (DIRECTORY MAKE-DIRECTORY)
+> (12 -3 1)
+> TWICE
+> TWICE is a macro.
+  Do it twice.
+> ONLY
+> "a string"
+> "x1  2"
+> LOCK
+> 

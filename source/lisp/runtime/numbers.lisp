@@ -299,30 +299,37 @@
 
 ;;; What is left over from truncate, which has the sign of a.
 ;;;
-;;;     a  a whole number
+;;;     a  a number
 ;;;     b  what to divide it by
-(defun rem (a b) (%service 4 4 a b))
+(defun rem (a b) (if (or (floatp a) (floatp b)) (- a (* b (truncate a b))) (%service 4 4 a b)))
 
-;;; Divide whole numbers, and drop the fraction, so that it rounds towards 0.
+;;; Divide, and drop the fraction, so that it rounds towards 0.
 ;;;
-;;;     a        a whole number
+;;;     a        a number
 ;;;     b        what to divide it by, 1 if not given
 ;;;     Returns  how many times it goes, and what is left over
-(defun truncate (a &optional (b 1)) (values (%service 4 3 a b) (%service 4 4 a b)))
+(defun truncate (a &optional (b 1))
+  (if (or (floatp a) (floatp b))
+      (let* ((f (%service 4 3 (%service 4 0 a 0.0) b)) (q (if (< f 0) (- 0 (%float-integer (- 0 f))) (%float-integer f))))
+        (values q (- a (* q b))))
+      (values (%service 4 3 a b) (%service 4 4 a b))))
 
 ;;; What is left over from floor, which has the sign of b.
 ;;;
-;;;     a  a whole number
+;;;     a  a number
 ;;;     b  what to divide it by
 (defun mod (a b) (let ((r (rem a b))) (if (or (= r 0) (eq (< r 0) (< b 0))) r (+ r b))))
 
-;;; Divide whole numbers, and round down.
+;;; Divide, and round down.
 ;;;
-;;;     a        a whole number
+;;;     a        a number
 ;;;     b        what to divide it by, 1 if not given
 ;;;     Returns  how many times it goes, and what is left over
 (defun floor (a &optional (b 1))
-  (let ((m (mod a b))) (values (%service 4 3 (- a m) b) m)))
+  (if (or (floatp a) (floatp b))
+      (multiple-value-bind (q r) (truncate a b)
+        (if (or (= r 0) (eq (< r 0) (< b 0))) (values q r) (values (- q 1) (+ r b))))
+      (let ((m (mod a b))) (values (%service 4 3 (- a m) b) m))))
 
 ;;; Sameness
 

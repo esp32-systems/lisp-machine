@@ -117,6 +117,20 @@ If you choose a name that the machine needs itself, it says so, and nothing is c
 Error : the system uses this name, so choose another, or (setq *change-system* t) : LIST
 ```
 
+If you forget what something does, ask. A string at the start of your own functions does the same for them.
+
+```lisp
+> (documentation 'max)
+"The largest of some numbers."
+> (defun double (x) "Twice a number." (* x 2))
+DOUBLE
+> (describe 'double)
+DOUBLE is a function.
+  Twice a number.
+```
+
+`(apropos "string")` lists everything with `string` in its name.
+
 ## 5. Lists
 
 A list is what Lisp is named after. The `'` stops the machine from taking it as a function to call.
@@ -314,6 +328,17 @@ A program can also be a file, which you can write on the PC with any editor, and
 T
 > (cube 3)
 27
+```
+
+Data can go in a file as well. `print` writes something so that `read` can read it again.
+
+```lisp
+> (with-open-file (s "/lispm/people" :direction :output)
+    (print '(("Ada" 1815) ("Grace" 1906)) s))
+(("Ada" 1815) ("Grace" 1906))
+> (with-open-file (s "/lispm/people")
+    (cadr (assoc "Grace" (read s) :test #'equal)))
+1906
 ```
 
 Files are the better way for anything that you want to keep for a long time, or to give to somebody else.

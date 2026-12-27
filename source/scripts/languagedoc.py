@@ -11,6 +11,7 @@
 #       languagedoc.py          Make it
 #       languagedoc.py check    Only see that every definition in the Lisp has a comment above it, and that
 #                               the list is up to date
+#       languagedoc.py lisp     Print the same as Lisp, for documentation and describe in the machine
 #
 import glob,os,re,sys
 top = os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..")
@@ -46,20 +47,30 @@ def Parameters(rest):                                                           
             return rest[1:i]
     return rest[1:]
 
+def Quoted(text):                                                               # As a string in Lisp
+    return '"' + text.replace("\\*","*").replace("**Returns**","Returns").replace("`","").replace("\\","\\\\").replace('"','\\"') + '"'
+
 missing = 0
 for name in sorted(glob.glob(os.path.join(top,"source/lisp/[bcr]*/*.lisp"))):
     for kind,what,rest,comment in Definitions(name):
         if not comment and kind != "defsetf":
-            print("No comment : {0} {1} in {2}".format(kind,what,os.path.relpath(name,top)))
+            if sys.argv[1:] != [ "lisp" ]: print("No comment : {0} {1} in {2}".format(kind,what,os.path.relpath(name,top)))
             missing += 1
 
 found = { kind:{} for kind in KINDS.values() }
-files = [ "base/macros.lisp" ] + [ "runtime/" + f + ".lisp" for f in ("numbers","data","text","structures","evaluate","library","packages","objects","threads","listener") ]
+files = [ "base/macros.lisp" ] + [ "runtime/" + f + ".lisp" for f in ("numbers","data","text","structures","evaluate","library","packages","objects","threads","streams","describe","listener") ]
 for name in files:
     for kind,what,rest,comment in Definitions(os.path.join(top,"source/lisp",name)):
         if kind in KINDS and not what.startswith("%") and what not in ("main","listen-to-user","name"):
             parameters = PARAMETERS.get(kind,Parameters(rest) if kind in ("defun","defmacro","defmethod") else "")
             found[KINDS[kind]][what] = ((what + " " + parameters).strip(),Description(comment))
+if sys.argv[1:] == [ "lisp" ]:
+    print("(dolist (x '(")
+    for kind in found:
+        for what,(call,text) in sorted(found[kind].items()):
+            print("({0} {1} . {2})".format(what,Quoted(call),Quoted(text)))
+    print(")) (%put (car x) '%documentation (cdr x)))")
+    sys.exit(0)
 out = [ "# Everything in the language","",
         "Made from the comments in the source by `source/scripts/languagedoc.py`, so don't change it by hand. [What is different from Common Lisp](compatibility.md) has the special forms, and the differences.","" ]
 for kind in dict.fromkeys(KINDS.values()):
