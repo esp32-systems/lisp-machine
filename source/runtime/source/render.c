@@ -20,7 +20,7 @@
 static uint8_t *frameBuffer = NULL;                                                 // As the board's
 static SDL_Surface *frameSurface = NULL;
 
-bool DSPIsPossible(int width,int height) {
+bool DSPIsPossible(int width,int height,int bits) {
     return frameBuffer == NULL && width >= SMALLEST && width <= LARGEST && height >= SMALLEST * 3 / 4 && height <= LARGEST && width % 16 == 0;
 }
 
@@ -37,6 +37,7 @@ void DSPInitialise(void) {
     if (mainWindow != NULL) SDL_SetWindowSize(mainWindow,DSP_WIDTH,DSP_HEIGHT);
 }
 
+uint32_t DSPGetFrames(void) { return 0; }
 uint8_t *DSPGetFrameBuffer(void) { return frameBuffer; }
 
 void DSPFlush(int y,int lines) { }                                                  // (The window is drawn from the frame buffer each frame.)

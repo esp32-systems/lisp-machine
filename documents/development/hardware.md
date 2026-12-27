@@ -13,11 +13,45 @@ An Olimex ESP32-P4-PC, and what matters to a Lisp machine. "Read" is from a data
 
 ## The display
 
-- It is read from PSRAM 60 times a second, always : 1280 x 720 takes 111MB/s in 16 bit, and 166MB/s in 24.
-- The DSI bridge turns 16 bit pixels into 24 as they are sent (ESP-IDF's `in_color_format` and `out_color_format`). **Not tried on the board yet.**
-- **The pixel clock is 160 or 240MHz divided by a whole number** (`mipi_dsi_hal_host_dpi_calculate_divider`). Espressif's 1024 x 768 asks for 56MHz, and would get 60, while the HDMI bridge was told 56. So there is one here made for 60MHz : 1264 x 791, which is 60.01Hz. **Not tried yet.**
+- It is read from PSRAM 60 times a second, always : 1280 x 720 takes 166MB/s, and 1024 x 768 142.
+- **It has to be 24 bit** (27th December 2026). This chip is version 1.3, and only later ones can turn 16 bit pixels into the 24 that the HDMI bridge wants : it stops after one frame. Sent as 16 bit all the way it runs at 60Hz, but the owner's monitor is blank. What can be read about the bridge (an LT8912B) mentions 18 and 24 bit only.
+- **The pixel clock is 160 or 240MHz divided by a whole number** (`mipi_dsi_hal_host_dpi_calculate_divider`). Espressif's 1024 x 768 asks for 56MHz, and would get 60, while the HDMI bridge was told 56. So there is one here made for 60MHz : 1264 x 791, which is 60.01Hz. The owner has seen it, and 1280 x 720.
 - The CPU writes it through the cache, so it must be flushed.
 
-## To be measured
+- **Filling with the pixel hardware at full speed starves the display** ("underrun happens"). It recovers by itself. Nothing else that was tried did it.
 
-Phase 2 of `plans.md` : code from PSRAM against internal RAM, both cores using PSRAM at once, and what it costs to fill and copy.
+## Measured
+
+`source/tests/testspeed`, on the board, 27th December 2026, with 1280 x 720 in 24 bit showing. Nanoseconds for one, at 360MHz (2.8ns a clock). The third column is while the other core does the same.
+
+| | One core | Both |
+| --- | --- | --- |
+| Add two fixnums, checking types and overflow, and go round | 28 | 28 |
+| Call a function through its cell, and return, in Fibonacci | 78 | 78 |
+| Make a cons in 64K of internal RAM | 22 | 25 |
+| Make a cons in 2MB of PSRAM | 166 | 359 |
+| Next cons of a list : 32K, in the caches | 14 | 14 |
+| 128K of internal RAM, in order, and anywhere | 17, 29 | 19, 46 |
+| 2MB of PSRAM, in order | 103 | 172 |
+| 2MB of PSRAM, anywhere | 718 | 1247 |
+| Read 32 bytes of PSRAM in order, and write | 395, 654 | 683, 1473 |
+
+| Code in PSRAM, never the same place twice | An instruction |
+| --- | --- |
+| 8K, 32K, 128K | 3.5, 6.0, 7.3 |
+| 512K | 85 |
+
+| Drawing | MB/s |
+| --- | --- |
+| The CPU fills, copies from internal RAM, copies from PSRAM | 47, 59, 36 |
+| DMA copies from internal RAM, from PSRAM | 140, 106 |
+| The pixel hardware fills, copies from PSRAM | 365, 49 |
+
+What it means :
+
+- **Code can be made and run in PSRAM**, at the same speed as in internal RAM while it is in the caches. Two settings in `sdkconfig.defaults` allow it.
+- **New objects go in internal RAM.** A cons is seven times quicker there.
+- **The collector should put a list's conses next to each other**, as going down one is seven times quicker then.
+- **Small code matters more than clever code**, so compressed instructions are used.
+- **Core 1 draws strips in internal RAM, and DMA copies them.** A whole picture takes 20ms, so only what has changed is drawn.
+- **Lisp on core 1 as well would gain little when it uses PSRAM**, as each core then goes at about half the speed. It would double what fits in the caches.

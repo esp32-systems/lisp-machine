@@ -12,7 +12,7 @@
 
 | | |
 | --- | --- |
-| `-display <mode>` | The display's size and depth : `1024x768x24`. It is `1280x720x16` if not given. The PC takes any size, and the board 1280 x 720 and 1024 x 768 |
+| `-display <mode>` | The display's size and depth : `1024x768x24`. It is `1280x720x24` if not given. The PC takes any size, in 16 or 24 bit. The board can be 1280 x 720 or 1024 x 768, in 24 bit |
 | `-storage <dir>` | The directory used as the SD card |
 | `-headless`, `-control [port]` | No window, and the link for `control.py` |
 | `-frames <n>`, `-screenshot <file>` | Stop after so many frames, and save the picture |

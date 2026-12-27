@@ -77,10 +77,7 @@ int MAINPROGRAM(void) {
         DSPFlush(y,40);
         frames++;second++;
         if (COMClock() >= next) {
-            uint64_t at;
-            uint32_t period = 0;
-            DSPGetSync(&at,&period);
-            LOG("%d x %d x %d : %d updates in a second, a frame is %dus",DSP_WIDTH,DSP_HEIGHT,DSP_BITS,second,(int)period);
+            LOG("%d x %d x %d : %d updates in a second, %d frames shown",DSP_WIDTH,DSP_HEIGHT,DSP_BITS,second,(int)DSPGetFrames());
             second = 0;next += 1000;
         }
         CTLUpdate();

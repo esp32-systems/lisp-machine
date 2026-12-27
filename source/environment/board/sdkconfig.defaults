@@ -64,3 +64,9 @@ CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 #       The clock is set as soon as there is an address (there is only one of these).
 #
 CONFIG_LWIP_SNTP_STARTUP_DELAY=n
+#
+#       Compiled Lisp is made while the machine runs, in PSRAM and internal RAM. ESP-IDF makes both of
+#       them impossible to run code from, unless these are off.
+#
+CONFIG_ESP_SYSTEM_PMP_IDRAM_SPLIT=n
+CONFIG_SPIRAM_PRE_CONFIGURE_MEMORY_PROTECTION=n

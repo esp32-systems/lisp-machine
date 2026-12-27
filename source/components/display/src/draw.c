@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include "display_module.h"
 
-DSPMODE dspMode = { 1280,720,16,1280 * 2 };
+DSPMODE dspMode = { 1280,720,24,1280 * 3 };
 
 /**
  * @brief      Choose the size and depth. Use it before DSPInitialise().
@@ -21,7 +21,7 @@ DSPMODE dspMode = { 1280,720,16,1280 * 2 };
  * @return     false if it can't be shown, and nothing has changed.
  */
 bool DSPSetMode(int width,int height,int bits) {
-    if ((bits != 16 && bits != 24) || !DSPIsPossible(width,height)) return false;
+    if ((bits != 16 && bits != 24) || !DSPIsPossible(width,height,bits)) return false;
     dspMode = (DSPMODE){ width,height,bits,width * bits / 8 };
     return true;
 }

@@ -36,14 +36,13 @@ extern DSPMODE dspMode;                                                         
 #define DSP_BYTES_PER_PIXEL (dspMode.bits / 8)                                      // 2 or 3
 #define DSP_STRIDE          (dspMode.stride)                                        // Bytes from one line to the next
 
-#define DSP_DEFAULT_MODE    "1280x720x16"                                           // What it is if nobody says
-
 bool DSPSetMode(int width,int height,int bits);                                     // Before it is started. false : it can't, and is as it was
 bool DSPSetModeText(const char *text);                                              // The same, as "1024x768x16" or "1024x768"
-bool DSPIsPossible(int width,int height);                                           // Whether the hardware can show that size
+bool DSPIsPossible(int width,int height,int bits);                                  // Whether the hardware can show that
 APIX void DSPInitialise(void);                                                      // Start the display, all black.
 bool DSPGetSync(uint64_t *at,uint32_t *period);                                     // When its last frame began, and how long
                                                                                     // one is, in microseconds. false : not known
+uint32_t DSPGetFrames(void);                                                        // How many frames it has shown, ever (0 on the PC)
 APIX uint8_t *DSPGetFrameBuffer(void);                                              // The frame buffer, which is shown.
 APIX void DSPFlush(int y,int lines);                                                // Make lines written show (cache).
 uint32_t DSPToPixel(uint32_t rgb);                                                  // A colour, as this depth's pixel

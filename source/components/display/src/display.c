@@ -11,8 +11,10 @@
 //
 //      The DSI's DPI controller reads the frame buffer, in PSRAM, by DMA, continually. The
 //      CPU writes it through the cache, so lines written must be flushed (DSPFlush) before
-//      the DMA sees them. The chip turns 16 bit pixels into the 24 bits that the bridge wants
-//      as it sends them, which costs nothing.
+//      the DMA sees them.
+//
+//      It is always 24 bit. This chip (before revision 3) can't turn 16 bit pixels into the 24
+//      that the bridge wants : it stops after a frame. Sent as 16 bit, the bridge shows nothing.
 //
 //      Each size is a line in sizes[]. The pixel clock must be one that the chip can make : its
 //      source (160 or 240MHz) divided by a whole number. The bridge is told the same clock, so
@@ -51,6 +53,7 @@ static const SIZE sizes[] = {
 
 static uint8_t *frameBuffer = NULL;
 static uint32_t period = 0;
+static uint32_t framesShown = 0;
 static uint32_t syncAt = 0;                                                         // The low half of the time
 
 static const SIZE *_Find(int width,int height) {
@@ -58,7 +61,7 @@ static const SIZE *_Find(int width,int height) {
     return NULL;
 }
 
-bool DSPIsPossible(int width,int height) { return frameBuffer == NULL && _Find(width,height) != NULL; }
+bool DSPIsPossible(int width,int height,int bits) { return frameBuffer == NULL && bits == 24 && _Find(width,height) != NULL; }
 
 /**
  * @brief      Create an LT8912B register interface on the board's I2C bus.
@@ -75,6 +78,7 @@ static esp_lcd_panel_io_handle_t _CreateIO(int address) {
 }
 
 static bool IRAM_ATTR _Sync(esp_lcd_panel_handle_t panel,esp_lcd_dpi_panel_event_data_t *data,void *context) {
+    framesShown++;
     __atomic_store_n(&syncAt,(uint32_t)esp_timer_get_time(),__ATOMIC_RELEASE);
     return false;
 }
@@ -115,7 +119,7 @@ void DSPInitialise(void) {                                                      
     esp_lcd_dpi_panel_config_t dpiConfig = {
         .dpi_clk_src = (s->source == 160) ? MIPI_DSI_DPI_CLK_SRC_PLL_F160M : MIPI_DSI_DPI_CLK_SRC_PLL_F240M,
         .dpi_clock_freq_mhz = s->clock,
-        .in_color_format = (DSP_BITS == 16) ? LCD_COLOR_FMT_RGB565 : LCD_COLOR_FMT_RGB888,
+        .in_color_format = LCD_COLOR_FMT_RGB888,
         .out_color_format = LCD_COLOR_FMT_RGB888,
         .num_fbs = 1,
         .video_timing = {
@@ -133,7 +137,7 @@ void DSPInitialise(void) {                                                      
         },
     };
     esp_lcd_panel_dev_config_t panelConfig = {
-        .bits_per_pixel = 24,                                                       // (What the bridge is sent, whatever the depth.)
+        .bits_per_pixel = 24,                                                       // (What the bridge is sent.)
         .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
         .reset_gpio_num = -1,
         .vendor_config = &vendorConfig,
@@ -152,6 +156,7 @@ void DSPInitialise(void) {                                                      
     DSPFlush(0,DSP_HEIGHT);
 }
 
+uint32_t DSPGetFrames(void) { return __atomic_load_n(&framesShown,__ATOMIC_RELAXED); }
 uint8_t *DSPGetFrameBuffer(void) { return frameBuffer; }
 
 /**
