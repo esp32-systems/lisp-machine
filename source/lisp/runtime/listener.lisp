@@ -106,4 +106,4 @@
   (setq *threads* nil)                                  ; those of a saved world aren't running now
   (unless *is-sealed* (%seal *private-names*))
   (format t "Lisp machine : ~d symbols, ~dK of objects~%~%" (hash-table-count *names*) (%service 10 nil nil nil))
-  (listen-to-user))
+  (if (%find-display) (progn (%start-windows) (unless *windows* (open-listener)) (%service 13 -1 nil nil)) (listen-to-user)))

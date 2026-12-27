@@ -108,10 +108,17 @@ void CONInitialise(void) {
     if (columns > MAX_COLUMNS) columns = MAX_COLUMNS;
     if (rows > MAX_ROWS) rows = MAX_ROWS;
     for (int i = 0;i < rows;i++) { memset(text[i],' ',columns);text[i][columns] = '\0'; }
-    DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,PAPER);
-    DSPFlush(0,DSP_HEIGHT);
+    CONShow();
     KERSetText(_Write,_Read);
 }
+
+void CONShow(void) {
+    DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,PAPER);
+    DSPFlush(0,DSP_HEIGHT);
+    memset(isChanged,true,sizeof(isChanged));
+}
+
+void CONEmpty(void) { _Empty(); }
 
 void CONWrite(const char *s) { while (*s != '\0') _Show(*s++); }
 

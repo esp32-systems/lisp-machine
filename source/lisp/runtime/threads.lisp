@@ -53,7 +53,7 @@
     (without-interrupts
       (let ((id (%service 12
                           (lambda ()
-                            (handler-case (%set-slot x 3 (funcall f))
+                            (handler-case (catch '%stop (%set-slot x 3 (funcall f)))
                               (error (c) (%set-slot x 4 c) (format t "~%Error in the thread ~a : ~a~%" name (report c))))
                             (let ((id (thread-id x))) (%forget-thread x) (%service 14 id nil nil)))
                           nil nil)))
@@ -70,6 +70,11 @@
     (when (eql id 0) (error "the listener can't be ended"))
     (when id (%forget-thread x) (%service 14 id nil nil))
     x))
+
+;;; Stop what a thread is doing. A listener's goes back to its prompt, and any other ends. Its unwind-protects are run.
+;;;
+;;;     x  the thread, which can't be this one
+(defun stop-thread (x) (when (thread-id x) (%service 27 (thread-id x) (lambda () (throw '%stop nil)) nil)) x)
 
 ;;; Let the other threads have a turn.
 (defun thread-yield () (%service 13 0 nil nil))

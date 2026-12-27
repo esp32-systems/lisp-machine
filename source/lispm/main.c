@@ -14,7 +14,7 @@
 //      -first              Start with the first world, not the one that was saved
 //      -screenshot <file>  Save the picture then (a PPM file on the PC)
 //
-//      Lisp has a plain text screen until it has windows (documents/development/plans.md).
+//      There is a plain text screen (console.c) until Lisp starts its windows, and after it has ended.
 //
 
 #include "lispm.h"
@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include "kernel_module.h"
 #include "console.h"
+#include "devices.h"
 
 #define SLICE               (1000000)                                               // Instructions that the PC does between looking at everything else
 #define FRAME_MS            (16)
@@ -78,14 +79,19 @@ int MAINPROGRAM(void) {
     SNDInitialise();
     NETInitialise();
     CONInitialise();
+    DEVInitialise();
     bool isRunning = hasMemory && _LoadWorld(isFirst);
     if (isRunning) KERStart(); else CONWrite("The world can't be loaded.\n");
     LOG("Lisp machine started : %d x %d",DSP_WIDTH,DSP_HEIGHT);
     uint32_t next = COMClock();
+    bool hadWindows = false;
     while (COMAppRunning() && (wanted == 0 || frames < wanted)) {
         CTLUpdate();
-        if (isRunning && !KERUpdate(SLICE)) { isRunning = false;CONWrite("\nLisp has ended.\n"); }
-        CONUpdate();
+        if (isRunning && !KERUpdate(SLICE)) { isRunning = false;DEVLispHasEnded();CONEmpty();CONWrite("\nLisp has ended.\n"); }
+        DEVUpdate();
+        if (hadWindows && !DEVHasWindows()) CONShow();
+        hadWindows = DEVHasWindows();
+        if (hadWindows) CONEmpty(); else CONUpdate();
         if (COMClock() >= next) { frames++;next += FRAME_MS; }
         COMUpdate();
         COMWait(1);

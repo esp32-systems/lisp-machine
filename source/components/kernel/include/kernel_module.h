@@ -50,4 +50,13 @@ int KERRun(void);                                                               
 
 #define KER_NOTHING         (-2)                                                    // Nothing has been typed yet
 void KERSetText(void (*write)(int),int (*read)(void));                              // What characters go to, and come from. Lisp's task calls them
+//
+//      Everything about the machine that isn't Lisp's own goes through one function : an operation, numbers that
+//      it can change, and NULL or a string's bytes. Lisp's task calls it.
+//
+#define KER_NO_DEVICE       (INT32_MIN)                                             // There is no such operation, or it can't be done : Lisp gets NIL
+#define KER_DEVICE_NUMBERS  (256)                                                   // The most
+typedef int32_t (*KERDEVICE)(int operation,int32_t *numbers,int count,uint8_t *data,uint32_t size);
+void KERSetDevice(KERDEVICE f);
+
 void KERCollectAlways(bool isAlways);                                               // Collect whenever anything is made, to find mistakes

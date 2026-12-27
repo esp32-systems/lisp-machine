@@ -1,0 +1,188 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      devices.c
+//      Purpose :   What Lisp can do to the machine : %service 26, and (%device operation ...).
+//      Date :      27th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      _Device() is called by Lisp's task, with numbers, which it can change, and perhaps a string. Everything
+//      else is the main loop's. The events go from one to the other in a queue.
+//
+//      runtime/graphics.lisp and runtime/windows.lisp have the same numbers for the operations and events.
+//
+
+#include "lispm.h"
+#include <string.h>
+#include "kernel_module.h"
+#include "usb_keycodes.h"
+#include "devices.h"
+
+typedef enum {
+    DISPLAY = 1,WINDOWS,CLIP,FILL,BLEND,INVERT,COPY,TEXT,LINE,PICTURE,FINISH,OUTLINE,FONT,TEXT_WIDTH,EVENT,POINTER
+} OPERATION;
+
+typedef enum { NONE,PRESSED,RELEASED,MOVED,BUTTON_DOWN,BUTTON_UP,WHEEL } EVENTTYPE;
+typedef struct { int32_t type,n[3]; } EVENTS;
+
+#define QUEUE               (128)
+#define REPEAT_AFTER        (400)                                                   // ms
+#define REPEAT_EVERY        (40)
+#define LEFT                (1)
+#define RIGHT               (2)
+
+static EVENTS queue[QUEUE];
+static volatile uint32_t in = 0,out = 0;
+static volatile bool hasWindows = false,hasMoved = false;
+static int mouseX,mouseY,buttons = 0;
+static int32_t lastWheel = 0;
+static uint8_t repeating = 0,modifiers = 0;                                         // The key that is held
+static uint32_t repeatAt = 0;
+
+static void _Put(EVENTTYPE type,int32_t a,int32_t b,int32_t c) {
+    if (in - out == QUEUE) return;                                                  // Lisp isn't listening
+    queue[in % QUEUE] = (EVENTS){ type,{ a,b,c } };
+    __sync_synchronize();
+    in++;
+}
+
+/**
+ * @brief      The next event. Moving the mouse isn't queued, as only where it is now matters.
+ *
+ * @return     Its type, or NONE
+ */
+static int32_t _NextEvent(int32_t *n) {
+    if (in != out) {
+        __sync_synchronize();
+        const EVENTS e = queue[out % QUEUE];
+        memcpy(n,e.n,sizeof(e.n));
+        __sync_synchronize();
+        out++;
+        return e.type;
+    }
+    if (!hasMoved) return NONE;
+    hasMoved = false;
+    n[0] = mouseX;n[1] = mouseY;n[2] = buttons;
+    return MOVED;
+}
+
+static void _Key(uint8_t code,uint8_t bits,bool isDown) {
+    modifiers = bits;
+    if (!hasWindows) return;
+    _Put(isDown ? PRESSED : RELEASED,code,bits,0);
+    if (code >= KEY_LEFTCTRL) return;
+    if (isDown) { repeating = code;repeatAt = COMClock() + REPEAT_AFTER; }
+    else if (code == repeating) repeating = 0;
+}
+
+/**
+ * @brief      Follow the mouse. The PC's pointer is where it says. The board's mouse says how far it has moved, and
+ *             goes further if it is quick.
+ */
+static void _Mouse(void) {
+    static int32_t lastX = 0,lastY = 0;
+    static int lastPointerX = -1,lastPointerY = -1;
+    int32_t x = 0,y = 0,b = 0;
+    int px,py,toX = mouseX,toY = mouseY;
+    HIDGetMouseMovement(&x,&y);
+    const int dx = x - lastX,dy = y - lastY;
+    lastX = x;lastY = y;
+    if (HIDGetPointer(&px,&py) && (px != lastPointerX || py != lastPointerY)) { lastPointerX = toX = px;lastPointerY = toY = py; }
+    else if (dx != 0 || dy != 0) {
+        #ifdef RUNTIME
+        const int by = 1;
+        #else
+        const int by = (dx * dx + dy * dy > 100) ? 2 : 1;
+        #endif
+        toX += dx * by;toY += dy * by;
+    }
+    toX = (toX < 0) ? 0 : (toX >= DSP_WIDTH) ? DSP_WIDTH - 1 : toX;
+    toY = (toY < 0) ? 0 : (toY >= DSP_HEIGHT) ? DSP_HEIGHT - 1 : toY;
+    if (toX != mouseX || toY != mouseY) {
+        mouseX = toX;mouseY = toY;hasMoved = true;
+        BLTPointer(mouseX,mouseY,true);
+    }
+    HIDGetMouseStatus(NULL,NULL,&b);
+    const int now = ((b & 1) ? LEFT : 0) | ((b & 4) ? RIGHT : 0);                   // The middle one isn't used
+    for (int i = LEFT;i <= RIGHT;i *= 2) {
+        if ((now & i) != (buttons & i)) _Put((now & i) ? BUTTON_DOWN : BUTTON_UP,mouseX,mouseY,i);
+    }
+    buttons = now;
+    const int32_t wheel = HIDGetMouseWheel();
+    if (wheel != lastWheel) _Put(WHEEL,mouseX,mouseY,wheel - lastWheel);
+    lastWheel = wheel;
+}
+
+/**
+ * @brief      One operation. n is numbers, that can be changed, and data is NULL or a string.
+ */
+static int32_t _Device(int operation,int32_t *n,int count,uint8_t *data,uint32_t size) {
+    static const uint8_t needs[] = { 0,2,1,0,5,6,4,6,7,5,6,0,4,2,3,3,3 };           // How many numbers each has
+    if (operation < DISPLAY || operation > POINTER || count < needs[operation]) return KER_NO_DEVICE;
+    switch ((OPERATION)operation) {
+        case DISPLAY:
+            n[0] = DSP_WIDTH;n[1] = DSP_HEIGHT;return 1;
+        case WINDOWS:
+            if (n[0] != 0) { in = out = 0;repeating = 0; }
+            hasWindows = n[0] != 0;
+            BLTPointer(mouseX,mouseY,hasWindows);BLTOutline(0,0,0,0);BLTFinish();
+            return 1;
+        case CLIP: {
+            BLTRECT r[BLT_MAX_CLIP];
+            const int rects = (count / 4 > BLT_MAX_CLIP) ? BLT_MAX_CLIP : count / 4;
+            for (int i = 0;i < rects;i++) r[i] = (BLTRECT){ n[i * 4],n[i * 4 + 1],n[i * 4 + 2],n[i * 4 + 3] };
+            BLTSetClip(r,rects);
+            return rects;
+        }
+        case FILL:          BLTFill(n[0],n[1],n[2],n[3],n[4]);return 1;
+        case BLEND:         BLTBlend(n[0],n[1],n[2],n[3],n[4],n[5]);return 1;
+        case INVERT:        BLTInvert(n[0],n[1],n[2],n[3]);return 1;
+        case COPY:          BLTCopy(n[0],n[1],n[2],n[3],n[4],n[5]);return 1;
+        case LINE:          BLTLine(n[0],n[1],n[2],n[3],n[4]);return 1;
+        case FINISH:        BLTFinish();return 1;
+        case OUTLINE:       BLTOutline(n[0],n[1],n[2],n[3]);return 1;
+        case FONT:          { const int f = n[0];n[0] = BLTFontHeight(f);n[1] = BLTFontWidth(f);return 1; }
+        case EVENT:         return _NextEvent(n);
+        case POINTER:
+            mouseX = n[0];mouseY = n[1];
+            BLTPointer(mouseX,mouseY,n[2] != 0);
+            return 1;
+        case TEXT:                                                                  // x y font ink paper from count. paper is -1 for none
+        case TEXT_WIDTH: {                                                          // font from count
+            const int from = n[count - 2],wanted = n[count - 1],font = (operation == TEXT) ? n[2] : n[0];
+            if (data == NULL || from < 0 || wanted < 0 || (uint32_t)from + wanted > size) return KER_NO_DEVICE;
+            if (operation == TEXT) BLTText(n[0],n[1],font,data + from,wanted,n[3],(n[4] < 0) ? BLT_NO_PAPER : (uint32_t)n[4]);
+            return BLTTextWidth(font,data + from,wanted);
+        }
+        case PICTURE:                                                               // x y w h stride from
+            if (data == NULL || n[2] <= 0 || n[3] <= 0 || n[4] < 0 || n[5] < 0 || (uint64_t)n[5] + (uint64_t)n[4] * (n[3] - 1) + n[2] * 3 > size) return KER_NO_DEVICE;
+            BLTPicture(n[0],n[1],n[2],n[3],data + n[5],n[4]);
+            return 1;
+    }
+    return KER_NO_DEVICE;
+}
+
+void DEVInitialise(void) {
+    mouseX = DSP_WIDTH / 2;mouseY = DSP_HEIGHT / 2;
+    if (!BLTInitialise()) LOG("There is no memory for the blitter");
+    KBDSetKeyHandler(_Key);
+    KERSetDevice(_Device);
+}
+
+void DEVUpdate(void) {
+    if (!hasWindows) return;
+    while (KBDIsKeyAvailable()) KBDGetKey();                                        // (They come by way of _Key)
+    if (repeating != 0 && COMClock() >= repeatAt) { _Put(PRESSED,repeating,modifiers,1);repeatAt = COMClock() + REPEAT_EVERY; }
+    _Mouse();
+}
+
+bool DEVHasWindows(void) { return hasWindows; }
+
+void DEVLispHasEnded(void) {
+    hasWindows = false;
+    BLTPointer(mouseX,mouseY,false);BLTOutline(0,0,0,0);
+    BLTFinish();
+}

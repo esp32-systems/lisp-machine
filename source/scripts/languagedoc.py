@@ -58,7 +58,7 @@ for name in sorted(glob.glob(os.path.join(top,"source/lisp/[bcr]*/*.lisp"))):
             missing += 1
 
 found = { kind:{} for kind in KINDS.values() }
-files = [ "base/macros.lisp" ] + [ "runtime/" + f + ".lisp" for f in ("numbers","data","text","structures","evaluate","library","packages","objects","threads","streams","describe","listener") ]
+files = [ "base/macros.lisp" ] + [ "runtime/" + f + ".lisp" for f in ("numbers","data","text","structures","evaluate","library","packages","objects","threads","streams","describe","listener","graphics","windows","textwindows") ]
 for name in files:
     for kind,what,rest,comment in Definitions(os.path.join(top,"source/lisp",name)):
         if kind in KINDS and not what.startswith("%") and what not in ("main","listen-to-user","name"):

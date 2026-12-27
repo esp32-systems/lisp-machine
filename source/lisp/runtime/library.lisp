@@ -744,6 +744,20 @@
 ;;;     radix  the base, 10 if not given
 (defun parse-integer (s &key (radix 10)) (or (%parse-integer (string-trim " " s) radix) (error "not a number :" s)))
 
+;;; A string without some characters at its start.
+;;;
+;;;     what  those characters, as a string or a list
+;;;     s     the string
+(defun string-left-trim (what s)
+  (let ((i 0)) (%while (and (< i (length s)) (find (char s i) what)) (setq i (+ i 1))) (subseq s i)))
+
+;;; A string without some characters at its end.
+;;;
+;;;     what  those characters, as a string or a list
+;;;     s     the string
+(defun string-right-trim (what s)
+  (let ((i (length s))) (%while (and (> i 0) (find (char s (- i 1)) what)) (setq i (- i 1))) (subseq s 0 i)))
+
 ;;; Read the first form in a string. It isn't run.
 ;;;
 ;;;     s          the string

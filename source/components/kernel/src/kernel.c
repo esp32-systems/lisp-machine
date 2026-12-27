@@ -884,6 +884,39 @@ void KERSetText(void (*write)(int),int (*read)(void)) { writer = write;reader = 
 
 static uint32_t _Now(void);
 
+static KERDEVICE device = NULL;
+
+void KERSetDevice(KERDEVICE f) { device = f; }
+
+/**
+ * @brief      Call the function for everything that isn't Lisp's : (26 operation numbers data). Numbers is a
+ *             vector of whole numbers, which can be changed, and data is NIL, or a string or bytes.
+ *
+ * @return     What it returned, as a fixnum. If there is no such function, or no such operation, it is NIL.
+ */
+static uint32_t _Device(uint32_t operation,uint32_t numbers,uint32_t data) {
+    int32_t n[KER_DEVICE_NUMBERS];
+    uint32_t count = 0,size = 0;
+    uint8_t *bytes = NULL;
+    if (numbers != KER_NIL) {
+        if (_TypeOf(numbers) != T_VECTOR) _Error("not a vector :",numbers);
+        count = *_At(numbers - 4) >> 8;
+        if (count > KER_DEVICE_NUMBERS) _Error("too many numbers in",numbers);
+        for (uint32_t i = 0;i < count;i++) {
+            const uint32_t v = _At(numbers)[i];
+            if ((v & 1) == 0 && v != KER_NIL) _Error("not a small whole number :",v);
+            n[i] = (v == KER_NIL) ? 0 : (int32_t)v >> 1;
+        }
+    }
+    if (data != KER_NIL) {
+        if (_TypeOf(data) != T_STRING && _TypeOf(data) != T_BYTES) _Error("not a string :",data);
+        bytes = (uint8_t *)_At(data);size = *_At(data - 4) >> 8;
+    }
+    const int32_t r = (device == NULL) ? KER_NO_DEVICE : device((int32_t)operation >> 1,n,count,bytes,size);
+    for (uint32_t i = 0;i < count;i++) _At(numbers)[i] = (uint32_t)n[i] << 1 | 1;
+    return (r == KER_NO_DEVICE) ? KER_NIL : (uint32_t)r << 1 | 1;
+}
+
 /**
  * @brief      Copy some memory out, with more room for it if it needs it
  */
@@ -999,6 +1032,19 @@ static void _EndThread(int n) {
     if (_SwitchToAnother()) threads[n].isUsed = false; else _Wait();                // (If all are asleep it asks for this again)
 }
 
+/**
+ * @brief      Make another thread call a function, instead of what it was going to do next. It never goes back,
+ *             so the function has to throw to something.
+ */
+static void _InterruptThread(int n,uint32_t function) {
+    if (n < 0 || n >= MAX_THREADS || !threads[n].isUsed || n == thisThread) return;
+    if (_TypeOf(function) != T_FUNCTION) _Error("not a function :",function);
+    THREAD *t = &threads[n];
+    t->isAsleep = t->isForever = false;
+    t->x[RA] = t->pc;t->x[T0] = function;t->x[A7] = 0;
+    t->pc = *_At(function);
+}
+
 static void _FirstThread(void) {
     for (int i = 0;i < MAX_THREADS;i++) threads[i].isUsed = threads[i].isAsleep = false;
     threads[0].isUsed = true;thisThread = 0;
@@ -1089,6 +1135,10 @@ static void _KService(void) {
             x[A0] = _FloatText(a[0]);break;
         case 25:
             x[A0] = _ReadFloat(a[0]);break;
+        case 27:
+            _InterruptThread((int32_t)a[0] >> 1,a[1]);break;
+        case 26:
+            x[A0] = _Device(a[0],a[1],a[2]);break;
         default:
             _Error("no such service,",x[A0]);
     }

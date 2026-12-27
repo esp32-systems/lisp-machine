@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage network riscv kernel control)
+set(LIBRARY_PARTS common display blitter usb keyboard hid sound storage network riscv kernel control)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)

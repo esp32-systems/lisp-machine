@@ -189,6 +189,7 @@
 ;;;
 ;;;     x  the form
 (defun compile-top (x)
+  (when (and (consp x) (eq (car x) 'defsetf)) (eval x)) ; the forms after it can use setf on that
   (setq x (if (and (consp x) (symbolp (car x)) (macro-function (car x)) 
                    (not (member (car x) '(defun defmacro defvar defparameter defconstant))))
               (macroexpand-1 x) x))

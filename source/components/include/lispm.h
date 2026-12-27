@@ -13,6 +13,7 @@
 
 #include "common_module.h"                                                          // Hardware & logging
 #include "display_module.h"                                                         // HDMI display
+#include "blitter_module.h"                                                         // Drawing on it
 #include "usb_module.h"                                                             // USB devices
 #include "keyboard_module.h"                                                        // Keyboard
 #include "hid_module.h"                                                             // Mouse and gamepad

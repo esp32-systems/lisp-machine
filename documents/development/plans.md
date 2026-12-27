@@ -81,7 +81,8 @@
 
 ### 7. Windows
 
-- [ ] A blitter : one interface, in C, that fills, copies (also over itself, for scrolling), draws text through a mask, and blends. Its queue is worked by core 1, which picks the quickest way that was measured : the pixel hardware to fill (365MB/s, in pieces, so that the display isn't starved), DMA to copy (106 to 140MB/s), and the CPU for text and small things. The PC does the same in C, to the same pixels.
+- [x] A blitter (`components/blitter`) : one interface, in C, that fills, copies (also over itself, for scrolling), draws text through a mask, blends, and keeps the pointer on top. Core 1 works through its queue. The PC does the same in C, to the same pixels.
+- [ ] Make it quicker (phase 9). Core 1 does it all with the CPU : filling or scrolling the whole display takes 46ms, and a page of text 94ms. The pixel hardware fills at 365MB/s, but must be held back or it starves the display, and DMA copies at 106 to 140MB/s.
 - [ ] Drawing in strips, fonts, the pointer, listener, editor, inspector and debugger. **Done when** a running window's code can be edited and it changes at once, and one world starts at every size.
 
 ### 8. The rest of the machine

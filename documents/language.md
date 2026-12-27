@@ -22,6 +22,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `acons k v l` | Put a pair on the front of a list of pairs, for assoc. |
 | `acos x` | The angle that has this cosine. |
 | `acquire-lock x` | Wait for a lock, and take it. |
+| `add-to-menu text f` | Add something to the desktop's menu, in place of anything with the same text. |
 | `adjoin x l &key (test #'eql)` | Put something on the front of a list if it isn't in it. |
 | `all-threads` | Every thread that hasn't ended, in a new list. |
 | `alpha-char-p c` | Is it a letter, from A to Z ? |
@@ -37,6 +38,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `assoc-if f l` | Find the first pair whose car something is true of. **Returns** the pair, or NIL. |
 | `atan y &optional (x 1)` | The angle that has this tangent, or the angle of the point (x,y). |
 | `atom x` | Is it anything but a cons ? NIL is an atom, although it is a list too. **Returns** T if x isn't a cons. |
+| `blend-rectangle w x y width height c amount` | Mix a colour with what is in a rectangle. |
 | `boundp s` | Has a special variable got a value ? |
 | `butlast l &optional (n 1)` | A list without its last elements. |
 | `caar x` | The car of the car. |
@@ -60,7 +62,9 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `characterp x` | Is it a character ? |
 | `class-of x` | The name of something's class. Common Lisp's returns the class itself. |
 | `clear-input &optional s` | Forget what has been typed and not read. |
+| `clear-window w` | Fill the inside of a window with its paper. |
 | `close s &key abort` | Finish with a stream. A file that was being written goes to the storage. **Returns** T, or NIL if it was closed already. |
+| `close-window w` | Close a window. **Returns** NIL. |
 | `clrhash h` | Empty a hash table. **Returns** the table. |
 | `code-char n` | The character with a number. |
 | `coerce x type` | Turn something into another type. |
@@ -85,7 +89,13 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `directory name` | What is in a folder, in order. Common Lisp's gives whole names, and has patterns. **Returns** a list of names, and those of folders end with /. |
 | `do-package* f package` | Call a function with each of a package's own symbols. |
 | `documentation x &optional kind` | What a function, macro or variable is for. **Returns** a string, or NIL if nobody wrote one. |
+| `draw-circle w x y radius c &key filled` | Draw a circle. |
+| `draw-line w x y x2 y2 c` | Draw a line, one pixel wide. |
+| `draw-picture w x y width height pixels` | Draw a picture. |
+| `draw-rectangle w x y width height c` | Draw the edges of a rectangle, one pixel wide. |
+| `draw-text w x y text &key (font :mono) (colour :black) paper` | Write some text. **Returns** how far across the next would go. |
 | `elt s i` | One element of any sequence. setf can change it. |
+| `empty-window w` | Forget what a window has shown. |
 | `eq a b` | Are they the very same object ? Use it for symbols, and eql for numbers. |
 | `eql a b` | Are they the same object, or the same number of the same type ? 1 and 1.0 aren't. This is what most functions compare with. |
 | `equal a b` | Do they look the same ? Lists are compared element by element, and strings by their characters. |
@@ -103,6 +113,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `file-position s &optional position` | How far a file has got, in bytes. With a position, go there, which is only for reading. |
 | `file-size name` | The size of a file that isn't open. Ours, not Common Lisp's. **Returns** how many bytes, or -1 for a folder, or NIL if there isn't one. |
 | `fill v x` | Put the same thing in every element. **Returns** v. |
+| `fill-rectangle w x y width height c` | Fill a rectangle. |
 | `find item s &key (test #'eql) (key #'identity) (start 0)` | Look for something in a sequence, and return it, or NIL. find-if asks a function instead. |
 | `find-class name &optional (errorp t)` | Find a class. **Returns** the class. |
 | `find-package x` | Find a package. **Returns** the package, or NIL. |
@@ -112,6 +123,8 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `float x &optional like` | A number as a float. They have 24 bits, which is about 7 digits. |
 | `floatp x` | Is it a number with a point ? |
 | `floor a &optional (b 1)` | Divide, and round down. **Returns** how many times it goes, and what is left over. |
+| `font-height font` | How high a font's lines are, in pixels. |
+| `font-width font` | How wide a font's characters are, in pixels, or 0 if each has its own width. |
 | `force-output &optional to` | The same as finish-output. |
 | `format to text &rest arguments` | Print text, with things filled in : ~a for people, ~s as typed, ~d a number, ~x ~b ~o in other bases, ~5,2f with a point, ~c a character, ~% a new line, ~{ ~} for each of a list, ~[ ~; ~] to choose, and ~p for a plural s. **Returns** NIL, or the string. |
 | `fourth x` | The fourth element of a list, or NIL if there isn't one. |
@@ -130,12 +143,15 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `import symbols &optional (package *package*)` | Make symbols of other packages a package's own. It is an error if it has another of the same name. **Returns** T. |
 | `initialize-instance x &rest initargs` | Called by make-instance with a new instance, and the same arguments. An :after method is the usual way to add to it. |
 | `input-stream-p s` | Can a stream be read ? |
+| `inside-height w` | How high a window is inside its frame, in pixels. |
+| `inside-width w` | How wide a window is inside its frame, in pixels. |
 | `integer-length n` | How many bits a whole number needs, without its sign. |
 | `integerp x` | Is it a whole number, of any size ? |
 | `intern name &optional (package *package*)` | Find the symbol with a name, or make it. |
 | `intersection a b &key (test #'eql)` | What is in both lists. |
 | `isqrt n` | The whole part of a square root, by Newton's method. |
 | `join-thread x` | Wait for a thread to end. **Returns** what its function returned. |
+| `key-typed (w listener) key` | What each key does in a listener. |
 | `keywordp s` | Is it a keyword, such as :test ? |
 | `last l` | The last cons of a list, not the last element. (car (last l)) is that. |
 | `lcm a b` | The smallest whole number that both divide. |
@@ -155,6 +171,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `logtest a b` | Have two numbers any 1 bits in common ? |
 | `logxor &rest l` | The bits that are 1 in an odd number of them. |
 | `lower-case-p c` | Is it a small letter ? |
+| `lower-window w` | Put a window behind the others. |
 | `macro-function s` | The function that expands a macro, or NIL if the symbol isn't one. It takes the macro's arguments, not the whole form. |
 | `macroexpand-1 x` | Expand a macro once. **Returns** the new form, and T if it was a macro. |
 | `make-array n &key initial-element` | Make a vector. There are no arrays of more dimensions yet. |
@@ -182,10 +199,15 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `min a &rest more` | The smallest of some numbers. |
 | `minusp n` | Is it less than 0 ? |
 | `mod a b` | What is left over from floor, which has the sign of b. |
+| `mouse-dragged (w window) x y` | The mouse has moved with the left button down, since it was pressed in this window. |
+| `mouse-pressed (w text-view) x y button` | The left button on the scroll bar moves the text to there. Anywhere else, view-pressed is called. |
+| `mouse-released (w notice-window) x y` | Any click closes a notice. |
+| `name-window w title` | Change a window's title. |
 | `nconc &rest lists` | Join lists together by changing them, without copying. |
 | `not x` | Is it false ? The same as null, but it reads better of an answer than of a list. **Returns** T if x is NIL, and NIL if it is anything else. |
 | `notany f &rest s` | Is something true of no element ? |
 | `notevery f &rest s` | Is there an element that something isn't true of ? |
+| `notify text` | Tell the user something, in a window of its own. |
 | `nreverse l` | Turn a list round, using its own conses. The old list is spoiled, so use only what is returned. **Returns** the same conses, in the opposite order. |
 | `nth n l` | One element of a list, or NIL if it isn't that long. |
 | `nthcdr n l` | A list without its first n elements. |
@@ -193,8 +215,12 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `numberp x` | Is it a number ? |
 | `oddp n` | Is a whole number odd ? |
 | `open name &key (direction :input) (if-exists :supersede) (if-does-not-exist :usual) element-type external-format` | Open a file. with-open-file is easier, as that closes it too. **Returns** the stream. |
+| `open-listener` | Open another listener. **Returns** its window. |
+| `open-output-window title &key (x 200) (y 120) (width 600) (height 360)` | Open a window to print to. **Returns** its stream. output-window-of gives the window. |
 | `open-stream-p s` | Is a stream still open ? |
+| `open-window w` | Open a window, on top of the others. **Returns** the window. |
 | `output-stream-p s` | Can a stream be printed to ? |
+| `paint (w text-view)` | Draw all of a view. |
 | `pairlis ks vs &optional l` | Make a list of pairs, for assoc, from a list of keys and one of values. |
 | `parse-integer s &key (radix 10)` | Read a whole number from a string. It is an error if there is anything else there but spaces round it. |
 | `peek-char &optional type s (eof-error t) eof-value recursive` | Look at the next character without taking it. |
@@ -205,8 +231,9 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `princ x &optional to` | Print something for people to read, without quotes. **Returns** x. |
 | `princ-to-string x` | What princ would print, as a string. |
 | `print x &optional to` | Print something as it would be typed, and then start a new line. Common Lisp's starts the new line first. **Returns** x. |
-| `print-object (s stream) to` | A stream looks like #<STREAM name>. |
+| `print-object (w window) to` | A window looks like #<LISTENER "Listener">. |
 | `probe-file name` | Is there a file, or a folder, of this name ? **Returns** its name, or NIL. |
+| `raise-window w` | Put a window on top of the others. What is typed goes to it. |
 | `random n` | A number that can't be guessed easily, though it is no good for secrets. **Returns** a whole number from 0 to one less than n. |
 | `rassoc x l &key (test #'eql)` | Find a pair by its cdr. **Returns** the pair, or NIL. |
 | `read &optional s (eof-error t) eof-value recursive` | Read a form, which isn't run. From the keyboard, it waits until there is a whole one. |
@@ -225,18 +252,23 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `remove-if f s &key (key #'identity)` | A sequence without the elements that something is true of. |
 | `remove-if-not f s &key (key #'identity)` | Only the elements that something is true of. |
 | `rename-file name new` | Give a file another name, which can be in another folder. There mustn't be one of that name. **Returns** the new name. |
+| `repaint w` | Draw all of the inside of a window again. |
 | `report c` | What a condition says. Ours, not Common Lisp's, where printing the condition does it. **Returns** a string. |
 | `rest x` | The list without its first element. The same as cdr. |
 | `reverse s` | A sequence in the opposite order. |
+| `rgb red green blue` | Make a colour. |
 | `round a &optional (b 1)` | The nearest whole number. Halves go to the even one. **Returns** the whole number, and what is left over. |
 | `rplaca c v` | Change the car of a cons. **Returns** the cons. |
 | `rplacd c v` | Change the cdr of a cons. **Returns** the cons. |
 | `save-world &optional (name *world-file*)` | Save everything. The machine starts with it from then on. Ours, not Common Lisp's. **Returns** the name. |
+| `scroll-to` | Moving to the end of an output window makes it follow what is printed. |
 | `search what in &key (start 0)` | Look for a string in another. **Returns** where it starts, or NIL. |
 | `second x` | The second element of a list, or NIL if there isn't one. |
 | `set s v` | Change a special variable, by its symbol. **Returns** v. |
 | `set-difference a b &key (test #'eql)` | What is in the first list, and not in the second. |
 | `shadow names &optional (package *package*)` | Give a package symbols of its own, in place of those of the same name in the packages that it uses. **Returns** T. |
+| `shape-window w x y &optional (width (window-width w)) (height (window-height w))` | Move a window, or change its size. It is kept where its title can be reached. |
+| `show-menu items &optional (x *mouse-x*) (y *mouse-y*)` | Show a menu where the mouse is. What it does is done after the menu has gone. |
 | `signal c` | Offer a condition to the handlers, the newest first. One from handler-case doesn't come back. While a function runs, only the handlers older than it are there. **Returns** NIL, if nothing took it. |
 | `signum n` | Its sign : 1, 0 or -1. |
 | `sin x` | The sine of an angle. |
@@ -250,10 +282,13 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `sqrt x` | A square root, as a float. |
 | `stable-sort s before &key (key #'identity)` | The same as sort, which is stable here. |
 | `start-thread f &key (name "Thread")` | Start a function in a thread of its own. An error in it is reported, and ends only that thread. **Returns** the thread. |
+| `stop-thread x` | Stop what a thread is doing. A listener's goes back to its prompt, and any other ends. Its unwind-protects are run. |
 | `streamp x` | Is it a stream ? |
 | `string x` | Make something a string. |
 | `string-downcase s` | A copy of a string in small letters. |
 | `string-equal a b` | Are two strings the same but for capitals ? |
+| `string-left-trim what s` | A string without some characters at its start. |
+| `string-right-trim what s` | A string without some characters at its end. |
 | `string-trim what s` | Take characters off both ends of a string. |
 | `string-upcase s` | A copy of a string in capitals. |
 | `string< a b` | Does one string come before another, in the order of the characters' codes ? **Returns** the place where they differ, or NIL. |
@@ -272,12 +307,14 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `symbolp x` | Is it a symbol ? NIL is one. |
 | `tan x` | The tangent of an angle. |
 | `terpri &optional to` | Start a new line. **Returns** NIL. |
+| `text-width text &optional (font :sans)` | How wide some text would be, in pixels. |
 | `third x` | The third element of a list, or NIL if there isn't one. |
 | `thread-alive-p x` | Has a thread not ended ? |
 | `thread-yield` | Let the other threads have a turn. |
 | `throw tag value` | Leave everything up to the catch with the same tag. |
 | `truncate a &optional (b 1)` | Divide, and drop the fraction, so that it rounds towards 0. **Returns** how many times it goes, and what is left over. |
 | `type-of x` | What type something is. **Returns** a symbol, which is its name for a structure. |
+| `type-text w text` | Put text where the caret is, as if it had been typed. Each line that ends is sent. |
 | `typep x type` | Is something of a type ? |
 | `union a b &key (test #'eql)` | What is in either list. |
 | `unread-char c &optional s` | Put back the character that was just read. |
@@ -287,7 +324,19 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `values-list l` | Return the elements of a list as several values, up to four. |
 | `vector &rest l` | Make a vector from its elements. |
 | `vectorp x` | Is it a vector ? Here a string isn't, as it is in Common Lisp. |
+| `view-columns w` | How many characters fit across a view. |
+| `view-height w` | How many rows fit down a view. |
+| `view-pressed (w text-view) row column button` | A button has gone down in a view, and not on its scroll bar. |
+| `view-rows (w output-window) rows columns` | The rows of an output window. Only the lines that will be seen are folded. |
+| `view-typed (w listener)` | What is being typed goes after the prompt. |
 | `wait-until f` | Wait until something is true. |
+| `wheel-turned (w text-view) clicks` | The wheel moves a view's text. |
+| `window-at x y` | The window that is at a place. **Returns** the window, or the desktop. |
+| `window-closed (w listener)` | A listener that is closed ends its thread. |
+| `window-menu (w listener)` | What a listener's menu has. |
+| `window-resized (w window)` | A window has a new size. It will be painted after this. |
+| `window-restarted (w listener)` | A listener that was in a saved world has a new thread. |
+| `window-update (w text-view)` | Show what has changed in a view. The system calls it many times a second. |
 | `write-byte n to` | Write a byte. **Returns** the byte. |
 | `write-char c &optional to` | Print a character as it is. **Returns** the character. |
 | `write-file name text` | Write a whole file, in place of any that was there. Ours, not Common Lisp's. **Returns** the name. |
@@ -365,32 +414,57 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*` | The last value that the listener printed. |
 | `**` | The one before it. |
 | `***` | The one before that. |
+| `*alt*` | T while an Alt key is down. |
 | `*at*` | How far reading has got in it. |
+| `*bar-width*` | How wide a scroll bar is, in pixels. |
+| `*caps-lock*` | T if Caps Lock is on. |
 | `*change-system*` | T if the system's own functions can be defined again. |
 | `*character-names*` | The characters that have names, as (code . name). |
 | `*classes*` | The names of every class, so that those which inherit from one that changes can be found. |
+| `*clipboard*` | What was cut or copied last. |
+| `*clipped*` | What is drawn last is cut to the clip, which is a region as a vector. This is the one that the device has. |
+| `*colours*` | The colours that have names. |
+| `*control*` | T while a Control key is down, for key-typed and the mouse's methods. |
 | `*debugger*` | The function to call with a condition that nothing has handled. |
+| `*desktop*` | What is behind all of the windows. |
+| `*display-height*` | How high the display is, in pixels. |
+| `*display-width*` | How wide the display is, in pixels. It is set when the machine starts. |
 | `*error-output*` | Where a program should print what has gone wrong. |
+| `*fonts*` | The fonts, in the order of their numbers in C. |
 | `*generics*` | The names of every generic function. |
 | `*gensyms*` | How many gensym has made. |
+| `*grab*` | What has hold of the mouse : a function of what happened (:moved, :released or :pressed) and where, or NIL. |
 | `*handlers*` | What handles conditions now, as (type . tag) from handler-case, or (type . function) from handler-bind, the newest first. |
 | `*is-sealed*` | T when %seal has been done, as it only is once in a world's life. |
+| `*item-height*` | How high each of a menu's items is, in pixels. |
+| `*key-names*` | The names of the other keys, by their USB codes. |
+| `*keyboard*` | What each key gives, from USB code 4 : without Shift, and with it. |
 | `*lisp-package*` | COMMON-LISP, whose table is \*names\*. |
+| `*listeners*` | How many listeners there have been. |
+| `*main-menu*` | What the desktop's menu has, as (text . function). Programs can add to it with add-to-menu. |
+| `*most-lines*` | The most lines that a window keeps. |
+| `*mouse-x*` | Where the mouse is on the display. |
+| `*mouse-y*` | And how far down. |
 | `*names*` | Every symbol of COMMON-LISP and every keyword, by its name, with a : in front if it is a keyword. The first intern makes it. |
 | `*nil-properties*` | NIL's property list. It is a cons, and so has no slot for one. |
 | `*package*` | The package that names are looked for in. It is NIL until packages.lisp has started them. |
 | `*packages*` | Every package. |
+| `*painting*` | While paint is called, the region that has to be drawn, as a vector. Otherwise NIL. |
 | `*query-io*` | What to ask a person questions on. |
 | `*report-with*` | How a message is filled in. The library sets it, as format is there. |
 | `*seed*` | Where random has got to. Set it to have the same numbers again. |
+| `*shift*` | T while a Shift key is down. |
 | `*standard-input*` | Where reading is from, if nothing else is said. |
 | `*standard-output*` | Where printing goes : a stream (streams.lisp). Inside this file it can also be a list, which the characters' codes are put in, the last first, and until there are streams it is T, for the screen. |
 | `*stream-put*` | The function that gives a stream one character, as (function stream code), which streams.lisp sets. |
 | `*syntax*` | Names that have neither a function nor a value, but which macros and the compiler look for in what is typed. |
 | `*terminal-io*` | The screen and the keyboard, as a stream. |
 | `*text*` | What is being read. |
+| `*theme*` | The colours that the system draws with, by name. |
 | `*threads*` | Every thread that hasn't ended, the newest first. The first is made when it is wanted. |
+| `*title-height*` | How high a title is, in pixels. |
 | `*trace-output*` | Where a program should print what is for finding faults. |
+| `*windows*` | Every open window, the top one first. The desktop isn't one. |
 | `*world-file*` | Where the machine starts from, and save-world saves to. |
 | `*write-structure*` | The function that prints a structure, which objects.lisp sets, or NIL. |
 | `pi` | The ratio of a circle's circumference to its diameter. |
@@ -401,15 +475,22 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | --- | --- |
 | `class` | A class. supers are names. direct is its own slots and slots includes those that it inherits, each as (name initargs initform-function). names is the slots' names in the order that instances have them. |
 | `condition` | What every condition is. message is its text, and things are what it is about. |
+| `desktop-window` | What is behind the windows. |
 | `end-of-file` | There is nothing more to read. |
 | `end-of-text` | Reading stopped in the middle of something. The listener then waits for the rest. |
 | `error` | Every error's type. |
 | `file-error` | Something is wrong with a file. |
 | `generic` | A generic function. methods are lists of (qualifier specialisers function), and cache is what was worked out for each list of classes, or NIL if a method depends on a particular object. |
 | `kernel-error` | An error that the kernel found, in C. |
+| `listener` | A window to talk to Lisp in. typed is what is on its line and hasn't been sent, and at where the caret is. ready has the lines that have been, the first first. history has them all, the last first, and back is how far up it the arrow keys have gone. |
 | `lock` | Something that only one thread can have at a time. |
+| `notice-window` | Something to be read, with a button to close it. |
+| `output-window` | A window with a stream. lines has what has been printed, the last line first, and line is the one that isn't finished, of which length characters are used. count is how many lines there are. follow is T to keep the end in view. |
 | `package` | A package. uses is a list of packages, exports the names that others can use, and table its own symbols by name, each in a list of one, as a symbol can be NIL. They are slots 1 to 5. setf doesn't know them while the first world is made. |
+| `popup-menu` | A menu. items is a list of (text . function), and NIL for a line. chosen is the number of the one that is under the mouse. moved is T once the mouse has been to an item, so that letting go of the button chooses. |
 | `simple-error` | What error makes when it is given text. |
 | `stream` | Something to read from, or print to. direction is :input, :output, :io or :closed. text is what there is to read, and at how far that has got, or what has been written, and at how much of it there is. file is the name, if it is one. writer, if there is one, is given each character's code instead. reader gives another line when text runs out, or NIL if there will never be one. fresh is T at the start of a line. |
+| `text-view` | A window of rows of text. shown has the rows that are on the display, and shown-caret where the caret was. top is how far down the text has been moved, in rows. bar is where the scroll bar's thumb was, as (top . height). |
 | `thread` | A thread. id is the kernel's number, or NIL when it has ended. result is what its function returned, and problem the condition that ended it, if one did. |
 | `type-error` | Something was of the wrong type. datum is what it was, and expected-type what it should have been. |
+| `window` | A window. x, y, width and height are all of it, with its frame. visible is the region of it that can be seen, and clip is the part of that inside the frame, as a vector. fresh is T if it has moved, so that all of it is drawn again. paper is the colour that it is cleared to, or NIL if paint draws every pixel. framed is NIL for a menu, and the desktop. |

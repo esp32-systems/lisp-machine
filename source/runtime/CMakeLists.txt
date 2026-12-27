@@ -43,7 +43,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/components)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage network riscv kernel control)
+foreach(part common display blitter usb keyboard hid sound storage network riscv kernel control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -84,6 +84,7 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/common/src/font.c"
     "${LIBDIR}/keyboard/src/*.c"
     "${LIBDIR}/hid/src/*.c"
+    "${LIBDIR}/blitter/src/*.c"
     "${LIBDIR}/riscv/src/*.c"
     "${LIBDIR}/kernel/src/*.c"
     "${LIBDIR}/control/src/*.c"

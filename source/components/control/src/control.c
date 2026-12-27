@@ -294,13 +294,13 @@ static void _Network(void) {
 }
 
 /**
- * @brief      MOUSE dx dy buttons : as if it had moved. dx and dy are 16 bits, signed.
+ * @brief      MOUSE dx dy buttons : as if it had moved. dx and dy are 16 bits, signed. The buttons are 1 left, 2 right.
  */
 static void _Mouse(void) {
     uint32_t x = 0,y = 0,b = 0;
     if (!_Number(1,&x) || !_Number(2,&y)) { _Error("arguments",0);return; }
     _Number(3,&b);
-    uint8_t report[9] = { x,x >> 8,y,y >> 8,0,0,b & 1,(b >> 1) & 1,(b >> 2) & 1 };
+    uint8_t report[9] = { x,x >> 8,y,y >> 8,0,0,b & 1,0,(b >> 1) & 1 };
     USBREPORT r = { .type = 'M',.data = report,.length = sizeof(report) };
     HIDProcessMouseReport(&r);
     _Reply("OK");
