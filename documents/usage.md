@@ -24,3 +24,5 @@ It starts with a listener on a plain text screen. There are no windows yet.
 Type Lisp, and Enter. It is compiled and run, and its values are printed. If a bracket is still open it waits for the rest. `*`, `**` and `***` are the last three values. An error is reported, and you can go on.
 
 `control.py -r type '(+ 1 2)\n'` types it for you, on the PC version started with `-control`.
+
+`(save-world)` saves everything as `/lispm/world` on the storage, and the machine starts with that from then on. `-first` starts with the original one. A new file is written before the old one goes, so a power cut doesn't lose both.

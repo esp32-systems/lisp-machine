@@ -54,6 +54,7 @@ IN_PSRAM static uint16_t starts[CARDS];                                         
 static uint32_t half;                                                               // Address of the half of the old objects in use
 static uint32_t oldNext;                                                            // The next free address in it
 static uint32_t codeEnd;
+static uint32_t firstCollections = 1;                                               // Where the counts of collections start
 static uint32_t root;
 static uint32_t handler;                                                            // The Lisp function that errors go to, or 0
 static bool isAlways = false;
@@ -623,10 +624,15 @@ static uint32_t _Arithmetic(int op,uint32_t v,uint32_t w) {
 //
 // *******************************************************************************************
 
+static const char *storage = "";
+
+void KERSetStorage(const char *folder) { storage = folder; }
+
 static const char *_FileName(uint32_t v) {
-    static char name[256];
+    static char name[512];
     if (_TypeOf(v) != T_STRING) _Error("not a file's name :",v);
-    snprintf(name,sizeof(name),"%.*s",(int)(*_At(v - 4) >> 8),(const char *)_At(v));
+    const char *text = (const char *)_At(v);
+    snprintf(name,sizeof(name),"%s%.*s",(text[0] == '/') ? storage : "",(int)(*_At(v - 4) >> 8),text);
     return name;
 }
 
@@ -675,6 +681,46 @@ static bool _WriteFile(uint32_t name,uint32_t bytes) {
 /**
  * @brief      Everything else, which is called as (%service number a b c)
  */
+/**
+ * @brief      Give the special variables back their values outside every binding, or the other way round.
+ */
+static void _SwapBindings(bool isOut) {
+    for (uint32_t i = 0;i < bindingCount;i++) {
+        BINDING *b = &bindings[isOut ? bindingCount - 1 - i : i];
+        uint32_t *symbol = _At(b->symbol);
+        const uint32_t v = symbol[0];
+        symbol[0] = b->value;b->value = v;
+        _Mark(b->symbol);
+    }
+}
+
+/**
+ * @brief      Save everything, as a world that starts by calling a function. A new file is written, and
+ *             only then does it take the place of the old one.
+ *
+ * @return     false if it can't be written
+ */
+static bool _SaveWorld(void) {
+    if (_TypeOf(x[A2]) != T_FUNCTION) _Error("not a function :",x[A2]);             // (A1 is the name, and A2 the function)
+    do { _FullCollection(); } while (half != KER_OLD);                              // A world is always in the first half
+    char name[512],temporary[520];
+    snprintf(name,sizeof(name),"%s",_FileName(x[A1]));
+    snprintf(temporary,sizeof(temporary),"%s.new",name);
+    KERWORLD w = { .version = KER_VERSION,.codeSize = codeEnd - KER_CODE,.oldSize = oldNext - KER_OLD,.start = x[A2],.root = root,
+                   .handler = handler,.collections = threadMemory[2] + threadMemory[3] };
+    memcpy(w.name,KER_NAME,8);
+    FILE *f = fopen(temporary,"wb");
+    if (f == NULL) return false;
+    _SwapBindings(true);
+    bool isOkay = fwrite(&w,sizeof(w),1,f) == 1 && fwrite(codeMemory,1,w.codeSize,f) == w.codeSize &&
+                  fwrite(oldMemory,1,w.oldSize,f) == w.oldSize;
+    _SwapBindings(false);
+    isOkay = fclose(f) == 0 && isOkay;
+    if (!isOkay) { remove(temporary);return false; }
+    remove(name);                                                                   // The card's files can't be renamed over another. KERLoadWorld() knows
+    return rename(temporary,name) == 0;
+}
+
 static void _WriteOut(int c) { putchar(c); }
 static int _ReadIn(void) { return getchar(); }
 static void (*writer)(int) = _WriteOut;
@@ -726,6 +772,8 @@ static void _KService(void) {
         }
         case 10:                                                                    // Old objects, in K
             x[A0] = ((oldNext - half) / 1024) << 1 | 1;break;
+        case 11:
+            x[A0] = _SaveWorld() ? 1 : KER_NIL;break;
         default:
             _Error("no such service,",x[A0]);
     }
@@ -785,16 +833,24 @@ static bool _LoadWorld(FILE *f) {
     fclose(f);
     if (!isOkay) return false;
     codeEnd = KER_CODE + w.codeSize;half = KER_OLD;oldNext = KER_OLD + w.oldSize;root = w.root;
+    firstCollections = w.collections + 2;
     memset(cards,1,CARDS);
     memset(starts,0xFF,sizeof(starts));
     for (uint32_t a = KER_OLD;a < oldNext;) { const uint32_t h = *_At(a);_Started(a);a += _IsHeader(h) ? _Bytes(h) : 8; }
     threadMemory[1] = w.start;
     _MakeCode(KER_CODE,w.codeSize);
-    handler = 0;catchCount = bindingCount = 0;
+    handler = w.handler;catchCount = bindingCount = 0;
     return true;
 }
 
-bool KERLoadWorld(const char *name) { return _LoadWorld(fopen(name,"rb")); }
+/**
+ * @brief      Load a world. If the power went while it was being saved, there may only be the new file.
+ */
+bool KERLoadWorld(const char *name) {
+    char temporary[520];
+    snprintf(temporary,sizeof(temporary),"%s.new",name);
+    return _LoadWorld(fopen(name,"rb")) || _LoadWorld(fopen(temporary,"rb"));
+}
 bool KERLoadWorldFrom(const void *world,uint32_t size) { return _LoadWorld(fmemopen((void *)world,size,"rb")); }
 
 /**
@@ -802,7 +858,7 @@ bool KERLoadWorldFrom(const void *world,uint32_t size) { return _LoadWorld(fmemo
  */
 static uint32_t _FirstRegisters(uint32_t end) {
     const uint32_t start = threadMemory[1];
-    threadMemory[2] = threadMemory[3] = 1;
+    threadMemory[2] = threadMemory[3] = firstCollections;
     for (int i = A0;i < A0 + 4;i++) x[i] = KER_NIL;
     for (int i = 0;i < 16;i++) threadMemory[4 + i] = KER_NIL;
     x[SP] = stackTop;x[S1] = threadBase;x[S2] = KER_NIL;

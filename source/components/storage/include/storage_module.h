@@ -20,6 +20,7 @@
 
 #include "common_module.h"
 
+const char *STGFolder(void);                                                        // Where the C library finds it, "" if it can't
 void STGInitialise(void);                                                           // Start the storage (and the USB, for a key).
 APIX bool STGIsAvailable(void);                                                     // True if the card (or key) is mounted.
 void STGLoading(void);                                                              // Something is loading : flash the board's LED

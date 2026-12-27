@@ -36,6 +36,11 @@
             (setq *** **) (setq ** *) (setq * (car values))))
       (error (c) (format t "Error : ~a~%" (report c))))))
 
+(defvar *world-file* "/lispm/world")
+
+(defun save-world (&optional (name *world-file*))       ; and the machine starts with it from then on
+  (if (%service 11 name #'main nil) name (error "the world can't be saved as" name)))
+
 (defun main ()
-  (format t "Lisp machine : ~d symbols, ~dK of objects~%~%" (length *symbols*) (%service 10 nil nil nil))
+  (format t "Lisp machine : ~d symbols, ~dK of objects~%~%" (if *names* (hash-table-count *names*) (length *symbols*)) (%service 10 nil nil nil))
   (listen-to-user))

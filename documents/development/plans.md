@@ -74,7 +74,8 @@
 ### 6. The listener
 
 - [x] A listener on a plain text screen, the reader and the printer, and `control.py type`.
-- [ ] Files on the card, and saving the world. **Done when** a function typed in is there after a restart.
+- [x] Saving the world, on the PC.
+- [ ] The same on the board, on its card. **Done when** a function typed in is there after a restart.
 
 ### 7. Windows
 

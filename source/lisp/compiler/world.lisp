@@ -156,7 +156,7 @@
       (let ((at (reserve *old-area* 8))) (put-old at (gethash s *placed*)) (put-old (+ at 4) list) (setq list at)))
     (put-old (place '*symbols*) list)
     (dotimes (i 8) (put header (reserve header 1) (char-code (char "LISPWRLD" i)) 1))
-    (dolist (n (list 1 (area-size *code-area*) (area-size *old-area*) start list)) (write-word header n))
+    (dolist (n (list 2 (area-size *code-area*) (area-size *old-area*) start list 0 1)) (write-word header n))
     (%write-areas name (list header *code-area* *old-area*))
     (list 'code (area-size *code-area*) 'objects (area-size *old-area*) 'symbols (length *placed-symbols*))))
 

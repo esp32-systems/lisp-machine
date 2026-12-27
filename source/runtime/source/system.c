@@ -139,3 +139,5 @@ void SYSRectangle(SDL_Rect *rc,int colour) {
 }
 
 
+
+const char *STGFolder(void) { return storageDirectory; }                            // Where the C library finds the storage

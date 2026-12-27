@@ -93,4 +93,9 @@ bool STGMount(void) {
     return false;
 }
 
+/**
+ * @brief      Where the C library's file functions find the storage
+ */
+const char *STGFolder(void) { return SD_MOUNT_POINT; }
+
 #endif

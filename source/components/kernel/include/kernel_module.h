@@ -33,14 +33,17 @@ typedef struct {                                                                
     uint32_t codeSize,oldSize;                                                      // In bytes
     uint32_t start;                                                                 // The function to call
     uint32_t root;                                                                  // Whatever else must be kept
+    uint32_t handler;                                                               // The function that errors go to, or 0
+    uint32_t collections;                                                           // How many there had been, as a fixnum, which hash tables remember
 } KERWORLD;
 
 #define KER_NAME            "LISPWRLD"
-#define KER_VERSION         (1)
+#define KER_VERSION         (2)
 
 bool KERInitialise(void);                                                           // Get the memory
 bool KERLoadWorld(const char *name);                                                // false if it isn't one
 bool KERLoadWorldFrom(const void *world,uint32_t size);                             // The same, from memory
+void KERSetStorage(const char *folder);                                             // Where files whose names start with / are
 void KERStart(void);                                                                // Start the world that was loaded
 bool KERUpdate(uint64_t limit);                                                     // Do up to that many instructions, on the PC. The board does it all the time. false if it has ended
 int KERRun(void);                                                                   // Both, until it ends. The number that it ended with
