@@ -1,0 +1,20 @@
+# Where it has got to
+
+For whoever picks this up. Read it first, then `plans.md`.
+
+**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. There is no Lisp yet.** The framework is here : `source/lispm` starts the hardware, and shows a page that says so. Next is phase 2 of `plans.md`, the speed probe.
+
+## The rules
+
+- `/aux/systems/common/reference.md` is how everything is done here.
+- **Nothing comes from the CADR project**, neither code nor design (the owner).
+- **The board is shared.** The owner has said that it may be used, by agreement with the other sessions. `/aux/systems/board.md` has whose turn it is. Never upload over somebody.
+- It isn't on GitHub yet. It goes to `esp32-systems/lisp-machine`, private, after the audit.
+
+## Things that would catch you out
+
+- **`DSP_WIDTH` and the others aren't constants.** They are what was chosen when it started. Nothing may take the size or the depth for granted, nor keep an array of that size.
+- **On the PC the window exists before the application starts**, so `DSPInitialise()` changes its size.
+- A new display size is a line in `sizes[]` in `display.c`. Its clock must be one that the chip can make : `hardware.md`.
+- ESP-IDF's build needs the repository to have a commit.
+- `testdisplay` has no options on the board. `make compile MODE=1024x768x24`, after a `make clean`.

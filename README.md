@@ -1,0 +1,15 @@
+# Lisp machine
+
+A new Lisp machine for the Olimex ESP32-P4-PC board, and the PC. It isn't an emulator of an old one : it is a Common Lisp, compiled to the board's own RISC-V, with a window system written in Lisp.
+
+**It is only just begun, and there is no Lisp in it yet.**
+
+| | |
+| --- | --- |
+| [Using it](documents/usage.md) | Building it, and its options |
+| [Limits](documents/limits.md) | What it doesn't do |
+| [To do](documents/todo.md) | |
+
+`documents/components` describes the parts, and `documents/development` how it is worked on. The plan is [here](documents/development/plans.md).
+
+By Paul Robson and claude.ai. The licence is MIT : see [LICENSE](LICENSE), and [NOTICE](NOTICE) for the parts by others.
