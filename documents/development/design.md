@@ -40,7 +40,7 @@ A Lisp value is 32 bits. The bottom bits say what it is.
 | Register | What |
 | --- | --- |
 | `a0` to `a3` | The first four arguments, and the first four values returned |
-| `a4`, `a5` | Lisp values being worked on |
+| `a4` to `a6` | Anything that isn't a Lisp value, for 16 bit instructions |
 | `a7` | How many arguments, and on return how many values. It is not a Lisp value |
 | `s0` | The function that is running, for its constants (it can be used by 16 bit loads) |
 | `s1` | The thread. Everything of a thread's own is reached through this |
@@ -48,9 +48,9 @@ A Lisp value is 32 bits. The bottom bits say what it is.
 | `s3`, `s4` | Where the next new object goes, and the end of that space |
 | `s5` | The table of cards |
 | `sp`, `ra` | The Lisp stack, and the return address |
-| `t0` to `t6` | Anything that isn't a Lisp value, and never kept over a call |
+| `t0` to `t6` | The same. In a call, `t0` is the function and `t2` the symbol that it was found from |
 
-**The collector looks at `a0` to `a5`, `s0` and the stack**, so they must only ever hold Lisp values. A return address is known by pointing into the code area.
+**The collector looks at `a0` to `a3`, `s0` and the stack**, so when it can run they must only hold Lisp values. A return address points into the code area, where nothing moves, so it is left alone.
 
 ## Calling
 
@@ -72,13 +72,13 @@ Compiled code calls C by jumping to a small number (`RV_KERNEL_TOP`). On the PC 
 | | Where | Size |
 | --- | --- | --- |
 | New objects | Internal RAM | 128K |
-| Old objects, two halves | PSRAM | About 8MB each |
-| Code, which never moves | PSRAM | 4MB |
+| Old objects, two halves | PSRAM, `$49000000` | 8MB each |
+| `NIL`, then code, which never moves | PSRAM, `$48C00000` | 4MB |
 | Cards | Internal RAM | 1 byte for each 1K of old objects |
 
 - **A new object** is made by adding to `s3` and comparing it with `s4`. When it won't fit, the kernel collects.
 - **A short collection** copies what is still used out of internal RAM. It starts from the registers, the stacks and the marked cards.
-- **Storing a pointer in an object marks its card.** That is three instructions, and is left out for fixnums and characters, and for objects that have just been made.
+- **Storing a pointer in an object marks its card.** The old objects fill a 16MB block, so two shifts make the card's number out of any address, and a new object's comes out as some card or other, which does no harm. A card remembers where the first object in it starts, so that it can be read by itself.
 - **A full collection** copies one half of the old objects to the other, a list's conses next to each other.
 - The world is always at the same addresses, on the PC and the board, so nothing is changed when it is loaded.
 
@@ -86,7 +86,14 @@ Compiled code calls C by jumping to a small number (`RV_KERNEL_TOP`). On the PC 
 
 The value of a special variable is in its symbol. Binding one saves the old value on the thread's binding stack. When threads change, the bindings of one are taken off and the other's put on.
 
-Threads change only at safe points : when a function makes its frame, and when a loop goes back. Both look at one word in the thread, which is also how Scroll Lock and the mouse get in.
+Threads change only at safe points : when a function makes its frame, and when a loop goes back. Both compare `sp` with one word in the thread. It is normally the lowest that the stack may go, so this finds a full stack too, and is made huge to interrupt it. That is also how Scroll Lock and the mouse get in.
+
+## Ways out
+
+- Leaving a block from the function that it is in is a jump. From a function inside it, it is a throw to a new cons that nothing else is `eq` to.
+- `catch` returns twice, as C's `setjmp` does : with 0 in `t1`, and with 1 when something was thrown to it.
+- `unwind-protect` is a catch that catches everything, does the clean up, and throws it on.
+- Up to four values are kept by a clean up.
 
 ## The first world
 

@@ -39,6 +39,8 @@ class LispError(Exception): pass
 class Leave(Exception):                                                             # return-from, go and throw
     def __init__(self,tag,value): self.tag = tag;self.value = value
 
+class Table(dict): isEqual = False                                                  # A hash table
+
 class Values(tuple): pass                                                           # Any number of values but one
 
 symbols = {}
@@ -62,7 +64,8 @@ def makeList(items,tail = NIL):
 
 def items(l):
     r = []
-    while l is not NIL: r.append(l.car);l = l.cdr
+    while type(l) is Cons: r.append(l.car);l = l.cdr
+    if l is not NIL: raise LispError("a list ends in %s" % show(l))
     return r
 
 def one(v): return (v[0] if v else NIL) if type(v) is Values else v
@@ -610,7 +613,7 @@ def _(c,v): c.car = v;return c
 def _(c,v): c.cdr = v;return c
 S("LIST").function = lambda *a:makeList(a)
 
-for n,t in { "CONSP":Cons,"SYMBOLP":Symbol,"STRINGP":str,"CHARACTERP":Char,"INTEGERP":int,"FLOATP":float,"HASH-TABLE-P":dict,"VECTORP":list }.items():
+for n,t in { "CONSP":Cons,"SYMBOLP":Symbol,"STRINGP":str,"CHARACTERP":Char,"INTEGERP":int,"FLOATP":float,"HASH-TABLE-P":Table,"VECTORP":list }.items():
     S(n).function = lambda x,t = t:B(type(x) is t)
 S("FUNCTIONP").function = lambda x:B(callable(x))
 S("EQ").function = S("EQL").function = lambda a,b:B(isEql(a,b))
@@ -645,16 +648,19 @@ S("STRING<").function = lambda a,b:B(a < b)
 S("%CONCATENATE").function = lambda *a:"".join(show(i,False) for i in a)
 S("%SHOW").function = lambda x:show(x)
 
-def key(k):
-    if type(k) is Cons: return ("(",key(k.car),key(k.cdr))
-    return (type(k),k) if type(k) in (int,float,str) else k
-S("MAKE-HASH-TABLE").function = lambda *a:{}
+def equalKey(k): return ("(",equalKey(k.car),equalKey(k.cdr)) if type(k) is Cons else (type(k),k) if type(k) is str else eqlKey(k)
+def eqlKey(k): return (type(k),k) if type(k) in (int,float) else (id(k),)
+def key(k,h): return equalKey(k) if h.isEqual else eqlKey(k)
+@define("MAKE-HASH-TABLE")
+def _(*a):
+    h = Table();h.isEqual = len(a) == 2 and getattr(a[1],"name","") == "EQUAL"
+    return h
 @define("GETHASH")
-def _(k,h,d = NIL): v = h.get(key(k));return Values((d,NIL)) if v is None else Values((v[1],T))
+def _(k,h,d = NIL): v = h.get(key(k,h));return Values((d,NIL)) if v is None else Values((v[1],T))
 @define("%PUTHASH")
-def _(k,h,v): h[key(k)] = (k,v);return v
+def _(k,h,v): h[key(k,h)] = (k,v);return v
 @define("REMHASH")
-def _(k,h): return B(h.pop(key(k),None) is not None)
+def _(k,h): return B(h.pop(key(k,h),None) is not None)
 @define("MAPHASH")
 def _(f,h):
     for k,v in list(h.values()): f(k,v)
@@ -692,6 +698,7 @@ def loadText(text,name):
         if x is END: return T
         try: make(x,None)(None)
         except LispError as e: raise LispError("%s, in %s of %s" % (e,show(x)[:60],name)) from None
+        except (AttributeError,TypeError,IndexError,ValueError) as e: raise LispError("%s, in %s of %s" % (e,show(x)[:60],name)) from None
 
 @define("LOAD")
 def load(name):

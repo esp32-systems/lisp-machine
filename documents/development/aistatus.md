@@ -2,7 +2,7 @@
 
 For whoever picks this up. Read it first, then `plans.md`.
 
-**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. There is no Lisp yet.** The framework is here : `source/lispm` starts the hardware, and shows a page that says so. The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. The object layout and the registers are decided (`design.md`). The bootstrap's Lisp (`source/bootstrap/lisp.py`) and the assembler (`source/lisp/compiler/assembler.lisp`) work. Next is the compiler itself, the rest of phase 4 of `plans.md`.
+**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. There is no Lisp yet.** The framework is here : `source/lispm` starts the hardware, and shows a page that says so. The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. The object layout and the registers are decided (`design.md`). The compiler (`source/lisp/compiler`) works, run by the bootstrap's Lisp (`source/bootstrap/lisp.py`), and its code runs on the PC with the kernel (`source/components/kernel`). It gets through its own source, but can't run itself yet : that needs the functions that it calls, which the bootstrap has in Python (big numbers, hash tables, strings, reading files). They are next, in `source/lisp/runtime`. `lispm` itself doesn't use any of this yet.
 
 ## The rules
 
