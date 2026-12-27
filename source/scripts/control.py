@@ -259,6 +259,22 @@ def PressKeys(link,text,seconds):                                               
     link.Command("KEYS","0")
 
 #
+#       Text, a key at a time, as on a US keyboard, which is what the machine takes it for.
+#
+SHIFTED = dict(zip('!@#$%^&*()_+{}|:"~<>?',"1234567890-=[]\\;'`,./"))
+
+def TypeText(link,text):
+    for c in text:
+        name = { "\n":"enter"," ":"space","\t":"tab" }.get(c,SHIFTED.get(c,c.lower()))
+        if name not in KEYS:
+            raise ControlError("{0!r} can't be typed".format(c))
+        shift = c in SHIFTED or c.isupper()
+        link.Command("KEYS","2" if shift else "0",Hex(bytes([KEYS[name]])))
+        time.sleep(0.025)
+        link.Command("KEYS","0")
+        time.sleep(0.02)
+
+#
 #       The display, as rows of red, green and blue bytes, and saved as a PNG.
 #
 def Rows(link):
@@ -358,6 +374,7 @@ def Main():
   network                       its state, and its address
   mouse <across> <down> [n]     move it ; buttons are 1 left, 2 right
   key <keys> ...                press keys, one after another. Those joined with + go together (ctrl+shift+a)
+  type <text>                   type it : \\n is the Enter key, and @name a file's text
   display                       its size
   shot [local]                  save the display, as a PNG file (default shot.png)
   cores [seconds]               what each core is doing (default : 10 seconds)
@@ -437,6 +454,9 @@ def Run(link,words,args):
         for keys in words:
             PressKeys(link,keys,0.08)
             time.sleep(0.04)
+    elif command == "type":
+        Need(words,1,1,"type <text>")
+        TypeText(link,open(words[0][1:]).read() if words[0].startswith("@") else words[0].replace("\\n","\n"))
     elif command == "shot":
         Need(words,0,1,"shot [local]")
         local = words[0] if words else "shot.png"

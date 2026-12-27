@@ -79,6 +79,7 @@
 (defstruct (simple-error (:include error)))
 (defstruct (type-error (:include error)) datum expected-type)
 (defstruct (kernel-error (:include error)))
+(defstruct (end-of-text (:include error)))              ; reading stopped in the middle of something
 (defmacro define-condition (name parents slots &rest options)
   `(defstruct (,name (:include ,(or (car parents) 'condition))) ,@(mapcar (lambda (s) (if (consp s) (car s) s)) slots)))
 

@@ -283,6 +283,10 @@ static void _Name(uint32_t v) {
     else printf("<%08X>",(unsigned)v);
 }
 
+#define THREAD_KERNEL       (80 / 4)
+#define K_SERVICE           (12)
+#define K_APPLIED           (14)
+
 static jmp_buf again;                                                               // Back to running compiled code
 static uint32_t expected = 0;                                                       // The type that was wanted, if that was the mistake
 static uint32_t stackLimit;
@@ -664,6 +668,14 @@ static bool _WriteFile(uint32_t name,uint32_t bytes) {
 /**
  * @brief      Everything else, which is called as (%service number a b c)
  */
+static void _WriteOut(int c) { putchar(c); }
+static int _ReadIn(void) { return getchar(); }
+static void (*writer)(int) = _WriteOut;
+static int (*reader)(void) = _ReadIn;
+static void _Rest(void);
+
+void KERSetText(void (*write)(int),int (*read)(void)) { writer = write;reader = read; }
+
 static void _KService(void) {
     const uint32_t *a = x + A1;
     switch ((int32_t)x[A0] >> 1) {
@@ -671,7 +683,7 @@ static void _KService(void) {
             _End((int32_t)a[0] >> 1);
             return;
         case 1:
-            putchar((int32_t)a[0] >> 1);break;
+            writer((int32_t)a[0] >> 1);break;
         case 2: {
             const uint32_t type = a[0] >> 1,n = a[1] >> 1,header = n << 8 | type << 3 | 6; // (2 type size fill)
             const uint32_t bytes = _Bytes(header),at = _Allocate(bytes);
@@ -698,14 +710,19 @@ static void _KService(void) {
         case 8:
             handler = a[0];break;
         case 9:
-            x[A0] = (uint32_t)getchar() << 1 | 1;break;
+        {
+            const int c = reader();
+            if (c != KER_NOTHING) { x[A0] = (uint32_t)c << 1 | 1;break; }
+            *pc = threadMemory[THREAD_KERNEL + K_SERVICE];                          // Ask again, after a rest
+            _Rest();
+            break;
+        }
+        case 10:                                                                    // Old objects, in K
+            x[A0] = ((oldNext - half) / 1024) << 1 | 1;break;
         default:
             _Error("no such service,",x[A0]);
     }
 }
-
-#define THREAD_KERNEL       (80 / 4)
-#define K_APPLIED           (14)
 
 /**
  * @brief      Call a function (a0) with a list of arguments (a1), of any length. Those after the fourth go
@@ -793,7 +810,11 @@ static uint32_t _FirstRegisters(uint32_t end) {
 
 static RISCV cpu;
 
-static void _End(int code) { fflush(stdout);exit(code); }
+static bool isRunning = false,isResting = false;
+static int ended = 0;
+
+static void _End(int code) { fflush(stdout);ended = code;isRunning = false;longjmp(again,1); }
+static void _Rest(void) { isResting = true; }
 static void _MakeCode(uint32_t from,uint32_t bytes) {}
 
 bool KERInitialise(void) {
@@ -809,26 +830,39 @@ bool KERInitialise(void) {
            RVAddMemory(KER_OLD,2 * KER_HALF,oldMemory);
 }
 
-int KERRun(void) {
+void KERStart(void) {
     RVReset(&cpu);
     x = cpu.x;pc = &cpu.pc;
     for (uint32_t i = 0;i < KERNEL_COUNT;i++) threadMemory[THREAD_KERNEL + i] = 16 + 4 * i; // Not 0, which is the end
     threadMemory[0] = stackLimit = stackBase + 4096;                                // With some to spare
     cpu.pc = _FirstRegisters(0);
+    isRunning = true;
+}
+
+bool KERUpdate(uint64_t limit) {
     setjmp(again);
-    while (true) {
-        const RVSTOP why = RVRun(&cpu,UINT64_MAX);
+    while (isRunning) {
+        const RVSTOP why = RVRun(&cpu,limit);
+        if (why == RV_LIMIT) return true;
         if (why != RV_KERNEL) {
             printf("The processor stopped (%d) at %08X, address %08X, ra %08X\n",why,cpu.pc,cpu.badAddress,x[RA]);
             _Error("stopped",1);
         }
         const uint32_t n = (cpu.pc - 16) / 4;
-        if (cpu.pc == 0) return 0;
+        if (cpu.pc == 0) _End(0);
         if (n >= KERNEL_COUNT) _Error("no such kernel call,",n * 2 + 1);
         cpu.pc = x[RA];
         kernel[n]();
         x[0] = 0;
+        if (isResting) { isResting = false;return true; }
     }
+    return false;
+}
+
+int KERRun(void) {
+    KERStart();
+    while (KERUpdate(UINT64_MAX)) {}
+    return ended;
 }
 
 #else
@@ -876,14 +910,17 @@ asm(
     ".text\n"
 );
 
-static TaskHandle_t waiting = NULL;
+static TaskHandle_t waiting = NULL,task = NULL;
+static volatile bool isRunning = false;
 static int ended = 0;
+
+static void _Rest(void) { vTaskDelay(pdMS_TO_TICKS(5)); }
 
 static void _End(int code) {
     fflush(stdout);
-    ended = code;
-    xTaskNotifyGive(waiting);
-    while (true) vTaskSuspend(NULL);                                                // KERRun() deletes it
+    ended = code;isRunning = false;
+    if (waiting != NULL) xTaskNotifyGive(waiting);
+    while (true) vTaskSuspend(NULL);                                                // KERStart() deletes it
 }
 
 void KERCall(uint32_t n) {
@@ -950,12 +987,20 @@ static void _LispTask(void *unused) {
     _KernelEnter(threadMemory,0);
 }
 
+void KERStart(void) {
+    static StaticTask_t memory;
+    if (task != NULL) vTaskDelete(task);
+    isRunning = true;
+    task = xTaskCreateStaticPinnedToCore(_LispTask,"lisp",KER_STACK_SIZE,NULL,LISP_PRIORITY,(StackType_t *)stackMemory,&memory,LISP_CORE);
+}
+
+bool KERUpdate(uint64_t limit) { return isRunning; }
+
 int KERRun(void) {
-    static StaticTask_t task;
     waiting = xTaskGetCurrentTaskHandle();
-    TaskHandle_t t = xTaskCreateStaticPinnedToCore(_LispTask,"lisp",KER_STACK_SIZE,NULL,LISP_PRIORITY,(StackType_t *)stackMemory,&task,LISP_CORE);
+    KERStart();
     ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
-    vTaskDelete(t);
+    waiting = NULL;
     return ended;
 }
 

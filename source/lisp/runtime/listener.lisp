@@ -1,0 +1,41 @@
+;;; *******************************************************************************************
+;;;
+;;;     Name :      listener.lisp
+;;;     Purpose :   The listener, on the plain text screen, and where the machine starts.
+;;;     Date :      27th December 2026
+;;;     Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+;;;
+;;; *******************************************************************************************
+
+(defvar * nil)                                          ; the last three values
+(defvar ** nil)
+(defvar *** nil)
+
+(defun %read-forms (text)                               ; all that is in the text, or MORE if it isn't finished
+  (handler-case
+      (let ((*text* text) (*at* 0) (forms nil))
+        (%while (%skip) (push (%read) forms))
+        (nreverse forms))
+    (end-of-text () 'more)))
+
+(defun %read-from-user ()
+  (let* ((text (%read-line)) (forms (%read-forms text)))
+    (%while (eq forms 'more)
+      (princ "  ")
+      (setq text (%concatenate text (code-char 10) (%read-line)))
+      (setq forms (%read-forms text)))
+    forms))
+
+(defun listen-to-user ()
+  (%while t
+    (princ "> ")
+    (handler-case
+        (dolist (form (%read-from-user))
+          (let ((values (multiple-value-list (eval form))))
+            (dolist (v values) (print v))
+            (setq *** **) (setq ** *) (setq * (car values))))
+      (error (c) (format t "Error : ~a~%" (report c))))))
+
+(defun main ()
+  (format t "Lisp machine : ~d symbols, ~dK of objects~%~%" (length *symbols*) (%service 10 nil nil nil))
+  (listen-to-user))

@@ -13,15 +13,16 @@
 //      -frames <n>         Stop after so many
 //      -screenshot <file>  Save the picture then (a PPM file on the PC)
 //
-//      There is no Lisp yet (documents/development/plans.md). It starts the hardware, and says what there is.
+//      Lisp has a plain text screen until it has windows (documents/development/plans.md).
 //
 
 #include "lispm.h"
 #include <string.h>
 #include <stdlib.h>
+#include "kernel_module.h"
+#include "console.h"
 
-#define PAPER               (0x102030)
-#define INK                 (0xE0E0E0)
+#define SLICE               (1000000)                                               // Instructions that the PC does between looking at everything else
 #define FRAME_MS            (16)
 
 static bool _Save(const char *name) {
@@ -35,17 +36,19 @@ static bool _Save(const char *name) {
     return fclose(f) == 0;
 }
 
-static void _Welcome(void) {
-    char text[80];
-    DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,PAPER);
-    DSPText(40,40,4,"Lisp machine",INK);
-    snprintf(text,sizeof(text),"Display : %d x %d",DSP_WIDTH,DSP_HEIGHT);
-    DSPText(40,100,2,text,INK);
-    snprintf(text,sizeof(text),"Internal memory free : %dK",(int)(COMGetFreeSystemMemory() / 1024));
-    DSPText(40,124,2,text,INK);
-    DSPText(40,172,2,"There is no world to load yet.",INK);
-    DSPFlush(0,DSP_HEIGHT);
+/**
+ * @brief      Load the world : it is part of the board's program, and a file next to the PC's.
+ */
+#ifdef RUNTIME
+static bool _LoadWorld(void) {
+    char name[400];
+    snprintf(name,sizeof(name),"%slispm.world",SYSProgramDirectory());
+    return KERLoadWorld(name);
 }
+#else
+extern const uint8_t world[] asm("_binary_lispm_world_start"),worldEnd[] asm("_binary_lispm_world_end");
+static bool _LoadWorld(void) { return KERLoadWorldFrom(world,worldEnd - world); }
+#endif
 
 int MAINPROGRAM(void) {
     int frames = 0,wanted = 0;
@@ -56,16 +59,21 @@ int MAINPROGRAM(void) {
         if (strcmp(option,"-frames") == 0) wanted = atoi(value);
         if (strcmp(option,"-screenshot") == 0) picture = value;
     }
+    const bool hasMemory = KERInitialise();                                         // First, as it has to have certain addresses
     STGInitialise();
     DSPInitialise();
     HIDInitialise();
     SNDInitialise();
     NETInitialise();
-    _Welcome();
+    CONInitialise();
+    bool isRunning = hasMemory && _LoadWorld();
+    if (isRunning) KERStart(); else CONWrite("The world can't be loaded.\n");
     LOG("Lisp machine started : %d x %d",DSP_WIDTH,DSP_HEIGHT);
     uint32_t next = COMClock();
     while (COMAppRunning() && (wanted == 0 || frames < wanted)) {
         CTLUpdate();
+        if (isRunning && !KERUpdate(SLICE)) { isRunning = false;CONWrite("\nLisp has ended.\n"); }
+        CONUpdate();
         if (COMClock() >= next) { frames++;next += FRAME_MS; }
         COMUpdate();
         COMWait(1);

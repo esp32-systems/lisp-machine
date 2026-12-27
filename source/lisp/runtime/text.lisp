@@ -91,7 +91,7 @@
                (let ((depth 0))
                  (%while (progn
                            (let ((a (%next)) (b (%peek)))
-                             (cond ((null b) (error "a comment has no end"))
+                             (cond ((null b) (error 'end-of-text :message "a comment has no end"))
                                    ((and (eq a 35) (eq b 124)) (%next) (setq depth (+ depth 1)))
                                    ((and (eq a 124) (eq b 35)) (%next) (setq depth (- depth 1)))))
                            (> depth 0)))))
@@ -125,7 +125,7 @@
   (let ((p (%part s from to))) (if (member (%byte p 0) '(43 45)) nil (%parse-integer p 10))))
 
 (defun %read ()
-  (unless (%skip) (error "there is nothing more to read"))
+  (unless (%skip) (error 'end-of-text :message "there is nothing more to read"))
   (let ((c (%next)))
     (case c
       (40 (%read-list))
@@ -136,7 +136,7 @@
       (34 (let ((codes nil))
             (%while (not (eq (%peek) 34))
               (when (eq (%peek) 92) (%next))
-              (unless (%peek) (error "a string has no end"))
+              (unless (%peek) (error 'end-of-text :message "a string has no end"))
               (setq codes (cons (%next) codes)))
             (%next)
             (let* ((n (length codes)) (s (make-string n)))
@@ -149,7 +149,7 @@
   (let ((l nil))
     (block nil
       (%while t
-        (unless (%skip) (error "a ( has no )"))
+        (unless (%skip) (error 'end-of-text :message "a ( has no )"))
         (cond ((eq (%peek) 41) (%next) (return (nreverse l)))
               ((and (eq (%peek) 46) (%blank (%byte *text* (+ *at* 1))))
                (%next)

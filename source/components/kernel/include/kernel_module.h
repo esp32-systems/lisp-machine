@@ -41,5 +41,10 @@ typedef struct {                                                                
 bool KERInitialise(void);                                                           // Get the memory
 bool KERLoadWorld(const char *name);                                                // false if it isn't one
 bool KERLoadWorldFrom(const void *world,uint32_t size);                             // The same, from memory
-int KERRun(void);                                                                   // Run it, until it ends. The number that it ended with
+void KERStart(void);                                                                // Start the world that was loaded
+bool KERUpdate(uint64_t limit);                                                     // Do up to that many instructions, on the PC. The board does it all the time. false if it has ended
+int KERRun(void);                                                                   // Both, until it ends. The number that it ended with
+
+#define KER_NOTHING         (-2)                                                    // Nothing has been typed yet
+void KERSetText(void (*write)(int),int (*read)(void));                              // What characters go to, and come from. Lisp's task calls them
 void KERCollectAlways(bool isAlways);                                               // Collect whenever anything is made, to find mistakes

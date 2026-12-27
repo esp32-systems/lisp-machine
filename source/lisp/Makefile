@@ -16,7 +16,7 @@ COMPILER = $(addprefix compiler/,assembler.lisp analyse.lisp generate.lisp primi
 RUNTIME = base/macros.lisp $(addprefix runtime/,numbers.lisp data.lisp text.lisp structures.lisp)
 EVERYTHING = $(RUNTIME) $(COMPILER) runtime/evaluate.lisp
 
-.PHONY: test language analyse assembler branches first runtime self listener library
+.PHONY: world test language analyse assembler branches first runtime self listener library
 test: language analyse assembler branches first runtime self listener library
 
 language:
@@ -78,3 +78,10 @@ listener: $(OUT)/kerneltest $(OUT)/listener.world
 library: $(OUT)/kerneltest $(OUT)/listener.world
 	(cat tests/library.txt) | $(OUT)/kerneltest $(OUT)/listener.world | tee $(OUT)/library.out
 	grep -q " tests in all, 0 wrong" $(OUT)/library.out
+
+# The world that lispm starts with
+world: $(ROOT)/build/lispm.world
+$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/listener.lisp ../bootstrap/lisp.py
+	mkdir -p $(OUT)
+	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/listener.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
+	$(LISP) base/macros.lisp $(COMPILER) $(OUT)/lispm-make.lisp

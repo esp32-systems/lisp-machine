@@ -18,3 +18,9 @@
 | `-frames <n>`, `-screenshot <file>` | Stop after so many frames, and save the picture |
 
 `source/scripts/control.py -h` lists what it can do : copy files, press keys, move the mouse, and save the picture.
+
+## The listener
+
+Type Lisp, and Enter. It is compiled and run, and its values are printed. If a bracket is still open it waits for the rest. `*`, `**` and `***` are the last three values. An error is reported, and you can go on.
+
+`control.py -r type '(+ 1 2)\n'` types it for you, on the PC version started with `-control`.
