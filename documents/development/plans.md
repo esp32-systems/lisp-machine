@@ -59,11 +59,12 @@
 ### 4. The compiler, and the first world
 
 - [x] The object layout, the registers, and how a function is called : `development/design.md`.
-- [ ] The compiler, in Lisp, and the Python that runs it the first time.
-- [ ] **Done when** the compiler, compiled by itself, compiles itself to the same bytes.
+- [x] The compiler, in Lisp, and the Python that runs it the first time.
+- [x] **Done when** the compiler, compiled by itself, compiles itself to the same bytes. It does, on the PC (27th December 2026).
 
 ### 5. The runtime
 
+- [ ] The kernel on the board, running the same world as the PC.
 - [ ] The collector, numbers, strings, packages, conditions, multiple values, a simple CLOS, threads on core 0.
 - [ ] **Done when** our tests and a chosen part of the ANSI tests pass, also with the collector run at every chance.
 
@@ -89,4 +90,8 @@ Full ANSI, the full metaobject protocol, Lisp on core 1, and running the CADR's 
 
 ## Put off till later
 
+- Letters outside the 256 of Latin 1. Strings are 8 bits a character.
+- More than four values from `values`, and more than four kept by `unwind-protect`.
+- `incf`, `push` and the others work out their place twice.
+- Floats print with six places, whatever they need.
 - **16 bit on the board.** The owner asked for it, and the hardware wouldn't : `hardware.md`. It is 24 bit instead, everywhere. A board with a version 3 chip might do it.

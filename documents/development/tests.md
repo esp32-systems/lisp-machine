@@ -4,6 +4,6 @@
 | --- | --- | --- |
 | The display, at every size | `build/testdisplay -headless -display 1024x768 -frames 70 -screenshot out.ppm`, and look at it | 2 seconds |
 | The PC's RISC-V processor, with the 73 published tests | `make -C source/components/riscv/test test` | 4 seconds |
-| Lisp, from the bottom up : the language in the bootstrap's Lisp, the compiler's first half, the assembler against GNU's (`SEED=n` for other instructions), and compiled code, also with the collector run at every chance | `make -C source/lisp -j4 test` | 5 seconds |
+| Lisp, from the bottom up : the language in the bootstrap's Lisp, the compiler's first half, the assembler against GNU's (`SEED=n` for other instructions), compiled code and the runtime, also with the collector run at every chance, and the compiler compiling itself to the same bytes | `make -C source/lisp -j4 test` | 12 seconds |
 | Speed, on the board | `make upload` in `source/tests/testspeed`, then `boardlog.py 22`. The results are in `hardware.md` | 20 seconds |
 | The control link | `build/lispm -headless -control 6991`, then `control.py --port tcp:localhost:6991 shot` | 5 seconds |

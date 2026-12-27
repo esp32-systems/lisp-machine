@@ -206,6 +206,7 @@ static void _Roots(void) {
 static void _Fatal(const char *text) { printf("%s\n",text);exit(3); }
 
 static void _FullCollection(void) {
+    threadMemory[3] += 2;
     from = half;
     half = (half == KER_OLD) ? KER_OLD + KER_HALF : KER_OLD;
     oldNext = half;
@@ -221,6 +222,7 @@ static void _FullCollection(void) {
  * @brief      Empty the new objects' memory. Everything still used becomes old.
  */
 static void _Collect(void) {
+    threadMemory[2] += 2;                                                           // Hash tables want to know that things have moved
     if (half + KER_HALF - oldNext < 2 * KER_NEW_SIZE) {                             // It might not all fit
         _FullCollection();
         if (half + KER_HALF - oldNext < 4 * KER_NEW_SIZE) _Fatal("There is no memory left");
@@ -278,7 +280,7 @@ static void _Name(uint32_t v) {
 static void _Error(const char *what,uint32_t v) {
     printf("Error : %s ",what);_Name(v);
     printf(", in ");
-    uint32_t f = _At(x[S0])[1];
+    uint32_t f = ((x[S0] & 7) == 4) ? _At(x[S0])[1] : 1;
     if ((f & 7) == 4 && _Type(*_At(f - 4)) == T_FUNCTION) f = _At(f)[1];            // A closure's is in the function that it was made from
     _Name(f);printf("\n");
     exit(2);
@@ -369,6 +371,245 @@ static void _KRest(void) {
 static void _KTypeError(void) { printf("wanted a ");_Name(x[A1]);printf(". ");_Error("wrong type :",x[A0]); }
 static void _KUnbound(void) { _Error("no value :",x[A0]); }
 
+// *******************************************************************************************
+//
+//                                  Numbers that aren't fixnums
+//
+// *******************************************************************************************
+
+#define MAX_DIGITS          (4096)                                                  // About 39,000 decimal digits
+typedef struct { int count;uint32_t digits[MAX_DIGITS + 2]; } BIG;                  // Two's complement, the least first
+
+static inline uint32_t _Sign(const BIG *b) { return (b->digits[b->count - 1] >> 31) ? 0xFFFFFFFF : 0; }
+static inline uint32_t _Digit(const BIG *b,int n) { return (n < b->count) ? b->digits[n] : _Sign(b); }
+
+static TYPE _TypeOf(uint32_t v) { return ((v & 7) == 4) ? _Type(*_At(v - 4)) : T_SYMBOL; }
+
+static void _ToBig(uint32_t v,BIG *b) {
+    if (v & 1) { b->count = 1;b->digits[0] = (uint32_t)((int32_t)v >> 1);return; }
+    if (_TypeOf(v) != T_BIGNUM) _Error("not an integer :",v);
+    b->count = *_At(v - 4) >> 8;
+    if (b->count > MAX_DIGITS) _Error("too big a number",1);
+    memcpy(b->digits,_At(v),b->count * 4);
+}
+
+static void _Shorten(BIG *b) {
+    while (b->count > 1 && b->digits[b->count - 1] == ((b->digits[b->count - 2] >> 31) ? 0xFFFFFFFF : 0)) b->count--;
+}
+
+static uint32_t _FromBig(BIG *b) {
+    _Shorten(b);
+    if (b->count == 1 && (int32_t)b->digits[0] >= -0x40000000 && (int32_t)b->digits[0] < 0x40000000) return b->digits[0] << 1 | 1;
+    if (b->count > MAX_DIGITS) _Error("too big a number",1);
+    const uint32_t header = b->count << 8 | T_BIGNUM << 3 | 6,at = _Allocate(_Bytes(header));
+    uint32_t *p = _At(at);
+    p[_Bytes(header) / 4 - 1] = 0;                                                  // What is wasted is always 0, so that worlds are always the same
+    p[0] = header;
+    memcpy(p + 1,b->digits,b->count * 4);
+    return at + 4;
+}
+
+/**
+ * @brief      a + b, or a - b, which is a + ~b + 1.
+ */
+static void _Add(const BIG *a,const BIG *b,bool isMinus,BIG *r) {
+    uint64_t carry = isMinus;
+    r->count = ((a->count > b->count) ? a->count : b->count) + 1;
+    for (int i = 0;i < r->count;i++) {
+        carry += (uint64_t)_Digit(a,i) + (isMinus ? ~_Digit(b,i) : _Digit(b,i));
+        r->digits[i] = carry;carry >>= 32;
+    }
+}
+
+/**
+ * @brief      Make it positive. The top digit is then 0, or at least its top bit is.
+ *
+ * @return     true if it was negative
+ */
+static bool _Positive(BIG *b) {
+    if (_Sign(b) == 0) return false;
+    uint64_t carry = 1;
+    b->digits[b->count] = 0xFFFFFFFF;b->count++;
+    for (int i = 0;i < b->count;i++) { carry += (uint32_t)~b->digits[i];b->digits[i] = carry;carry >>= 32; }
+    return true;
+}
+
+static void _Negate(BIG *b) {
+    uint64_t carry = 1;
+    for (int i = 0;i < b->count;i++) { carry += (uint32_t)~b->digits[i];b->digits[i] = carry;carry >>= 32; }
+}
+
+static void _Multiply(BIG *a,BIG *b,BIG *r) {
+    const bool isMinus = _Positive(a) != _Positive(b);
+    r->count = a->count + b->count;
+    if (r->count > MAX_DIGITS) _Error("too big a number",1);
+    memset(r->digits,0,r->count * 4);
+    for (int i = 0;i < a->count;i++) {
+        uint64_t carry = 0;
+        for (int j = 0;j < b->count;j++) {
+            carry += (uint64_t)a->digits[i] * b->digits[j] + r->digits[i + j];
+            r->digits[i + j] = carry;carry >>= 32;
+        }
+        r->digits[i + b->count] = carry;
+    }
+    if (isMinus) _Negate(r);
+}
+
+/**
+ * @brief      a / b, rounded towards 0. a becomes the remainder.
+ */
+static void _Divide(BIG *a,BIG *b,BIG *q) {
+    const bool aMinus = _Positive(a),bMinus = _Positive(b);
+    static BIG r;
+    q->count = a->count;
+    if (b->count == 1 || (b->count == 2 && b->digits[1] == 0)) {
+        uint64_t left = 0;
+        if (b->digits[0] == 0) _Error("division by",1);
+        for (int i = a->count - 1;i >= 0;i--) {
+            left = left << 32 | a->digits[i];
+            q->digits[i] = left / b->digits[0];left %= b->digits[0];
+        }
+        a->count = 2;a->digits[0] = left;a->digits[1] = 0;
+    } else {
+        r.count = b->count + 1;                                                     // A bit at a time
+        memset(r.digits,0,r.count * 4);memset(q->digits,0,q->count * 4);
+        for (int bit = a->count * 32 - 1;bit >= 0;bit--) {
+            for (int i = r.count - 1;i > 0;i--) r.digits[i] = r.digits[i] << 1 | r.digits[i - 1] >> 31;
+            r.digits[0] = r.digits[0] << 1 | (a->digits[bit / 32] >> (bit % 32) & 1);
+            int i = r.count - 1;
+            while (i > 0 && r.digits[i] == _Digit(b,i)) i--;
+            if (r.digits[i] < _Digit(b,i)) continue;
+            uint64_t carry = 1;
+            for (i = 0;i < r.count;i++) { carry += (uint64_t)r.digits[i] + (uint32_t)~_Digit(b,i);r.digits[i] = carry;carry >>= 32; }
+            q->digits[bit / 32] |= 1u << (bit % 32);
+        }
+        *a = r;
+    }
+    if (aMinus != bMinus) _Negate(q);
+    if (aMinus) _Negate(a);
+}
+
+static void _Shift(const BIG *a,int by,BIG *r) {
+    if (by >= 0) {
+        const int words = by / 32,bits = by % 32;
+        r->count = a->count + words + 1;
+        if (r->count > MAX_DIGITS) _Error("too big a number",1);
+        for (int i = 0;i < r->count;i++) {
+            const uint32_t here = (i >= words) ? _Digit(a,i - words) : 0,below = (i > words) ? _Digit(a,i - words - 1) : 0;
+            r->digits[i] = (bits == 0) ? here : here << bits | below >> (32 - bits);
+        }
+    } else {
+        const int words = (-(int64_t)by) / 32,bits = (-(int64_t)by) % 32;
+        r->count = (a->count > words) ? a->count - words : 1;
+        for (int i = 0;i < r->count;i++) {
+            const uint32_t here = _Digit(a,i + words),above = _Digit(a,i + words + 1);
+            r->digits[i] = (bits == 0) ? here : here >> bits | above << (32 - bits);
+        }
+    }
+}
+
+static float _ToFloat(uint32_t v) {
+    static BIG b;
+    float f;
+    if (_TypeOf(v) == T_FLOAT) { memcpy(&f,_At(v),4);return f; }
+    _ToBig(v,&b);
+    double d = (int32_t)b.digits[b.count - 1];
+    for (int i = b.count - 2;i >= 0;i--) d = d * 4294967296.0 + b.digits[i];
+    return d;
+}
+
+static uint32_t _FromFloat(float f) {
+    const uint32_t at = _Allocate(8);
+    _At(at)[0] = 1 << 8 | T_FLOAT << 3 | 6;
+    memcpy(_At(at) + 1,&f,4);
+    return at + 4;
+}
+
+enum { ADD,SUBTRACT,MULTIPLY,QUOTIENT,REMAINDER,AND,OR,XOR,SHIFT,COMPARE,LENGTH };  // runtime/numbers.lisp has the same
+
+/**
+ * @brief      Any arithmetic on two numbers. Comparing gives -1, 0 or 1.
+ */
+static uint32_t _Arithmetic(int op,uint32_t v,uint32_t w) {
+    static BIG a,b,r;
+    if ((_TypeOf(v) == T_FLOAT || _TypeOf(w) == T_FLOAT) && (op <= QUOTIENT || op == COMPARE)) {
+        const float f = _ToFloat(v),g = _ToFloat(w);
+        if (op == COMPARE) return (uint32_t)((f > g) - (f < g)) << 1 | 1;
+        return _FromFloat((op == ADD) ? f + g : (op == SUBTRACT) ? f - g : (op == MULTIPLY) ? f * g : f / g);
+    }
+    _ToBig(v,&a);_ToBig(w,&b);
+    switch (op) {
+        case ADD: case SUBTRACT:    _Add(&a,&b,op == SUBTRACT,&r);break;
+        case MULTIPLY:              _Multiply(&a,&b,&r);break;
+        case QUOTIENT:              _Divide(&a,&b,&r);break;
+        case REMAINDER:             _Divide(&a,&b,&r);return _FromBig(&a);
+        case AND: case OR: case XOR:
+            r.count = (a.count > b.count) ? a.count : b.count;
+            for (int i = 0;i < r.count;i++) {
+                const uint32_t p = _Digit(&a,i),q = _Digit(&b,i);
+                r.digits[i] = (op == AND) ? p & q : (op == OR) ? p | q : p ^ q;
+            }
+            break;
+        case SHIFT:
+            if ((w & 1) == 0) _Error("too far to shift",w);
+            _Shift(&a,(int32_t)w >> 1,&r);break;
+        case COMPARE: {
+            _Add(&a,&b,true,&r);
+            const bool isMinus = _Sign(&r) != 0;
+            _Shorten(&r);
+            return (isMinus ? -1u : (r.count > 1 || r.digits[0] != 0) ? 1u : 0u) << 1 | 1;
+        }
+        case LENGTH: {
+            const uint32_t sign = _Sign(&a);
+            _Shorten(&a);
+            uint32_t top = a.digits[a.count - 1] ^ sign,n = (a.count - 1) * 32;
+            while (top != 0) { n++;top >>= 1; }
+            return n << 1 | 1;
+        }
+        default:
+            _Error("no such arithmetic,",op * 2 + 1);
+    }
+    return _FromBig(&r);
+}
+
+// *******************************************************************************************
+//
+//                                              Files
+//
+// *******************************************************************************************
+
+static const char *_FileName(uint32_t v) {
+    static char name[256];
+    if (_TypeOf(v) != T_STRING) _Error("not a file's name :",v);
+    snprintf(name,sizeof(name),"%.*s",(int)(*_At(v - 4) >> 8),(const char *)_At(v));
+    return name;
+}
+
+static uint32_t _ReadFile(uint32_t name) {
+    FILE *f = fopen(_FileName(name),"rb");
+    if (f == NULL) return KER_NIL;
+    fseek(f,0,SEEK_END);
+    const long size = ftell(f);
+    fseek(f,0,SEEK_SET);
+    const uint32_t header = (uint32_t)size << 8 | T_STRING << 3 | 6;
+    if (size < 0 || size > KER_HALF / 2) { fclose(f);return KER_NIL; }
+    const uint32_t at = _Allocate(_Bytes(header));
+    uint32_t *p = _At(at);
+    p[_Bytes(header) / 4 - 1] = 0;p[0] = header;
+    const bool isOkay = fread(p + 1,1,size,f) == (size_t)size;
+    fclose(f);
+    return isOkay ? at + 4 : KER_NIL;
+}
+
+static bool _WriteFile(uint32_t name,uint32_t bytes) {
+    if (_TypeOf(bytes) != T_BYTES && _TypeOf(bytes) != T_STRING) _Error("can't be written :",bytes);
+    FILE *f = fopen(_FileName(name),"wb");
+    if (f == NULL) return false;
+    const uint32_t size = *_At(bytes - 4) >> 8;
+    const bool isOkay = fwrite(_At(bytes),1,size,f) == size;
+    return fclose(f) == 0 && isOkay;
+}
+
 /**
  * @brief      Everything else, which is called as (%service number a b c)
  */
@@ -395,16 +636,56 @@ static void _KService(void) {
         }
         case 3:
             _FullCollection();break;
+        case 4:
+            x[A0] = _Arithmetic(a[0] >> 1,a[1],a[2]);break;
+        case 5:
+            x[A0] = _ReadFile(a[0]);break;
+        case 6:
+            x[A0] = _WriteFile(a[0],a[1]) ? 1 : KER_NIL;break;
         default:
             _Error("no such service,",x[A0]);
     }
 }
 
+#define THREAD_KERNEL       (80 / 4)
+#define K_APPLIED           (14)
+
+/**
+ * @brief      Call a function (a0) with a list of arguments (a1), of any length. Those after the fourth go
+ *             on the stack, and above them what is needed to get back : the function returns to _KApplied,
+ *             with how many there are in s0.
+ */
+static void _KApply(void) {
+    uint32_t f = x[A0],list = x[A1],count = 0;
+    if ((f & 7) == 4 && _Type(*_At(f - 4)) == T_SYMBOL) { x[T2] = f;f = _At(f)[1]; }
+    if ((f & 7) != 4 || _Type(*_At(f - 4)) != T_FUNCTION) _Error("not a function :",f);
+    for (uint32_t l = list;l != KER_NIL;l = _At(l)[1]) { if ((l & 7) != 0) _Error("a list ends in",l);count++; }
+    const uint32_t extra = (count > 4) ? count - 4 : 0,room = (extra + 3 + 3) & ~3u,old = x[SP];
+    if (old < threadMemory[0] + room * 4 && threadMemory[0] != UINT32_MAX) _Error("the stack is full, at",old | 1);
+    x[SP] -= room * 4;
+    uint32_t *stack = _At(x[SP]);
+    for (uint32_t i = 0;i < room;i++) stack[i] = KER_NIL;
+    for (uint32_t i = 0;i < count;i++) {
+        const uint32_t *cons = _At(list);
+        if (i < 4) x[A0 + i] = cons[0]; else stack[i - 4] = cons[0];
+        list = cons[1];
+    }
+    stack[extra] = x[RA];stack[extra + 1] = x[S0];stack[extra + 2] = old;
+    x[S0] = extra << 1 | 1;x[T0] = f;x[A7] = count;
+    x[RA] = threadMemory[THREAD_KERNEL + K_APPLIED];
+    *pc = *_At(f);
+}
+
+static void _KApplied(void) {
+    const uint32_t *stack = _At(x[SP]) + (x[S0] >> 1);
+    *pc = stack[0];x[S0] = stack[1];x[SP] = stack[2];
+}
+
 static void (* const kernel[])(void) = {
-    _KAllocate,_KArguments,_KPoll,_KCatch,_KUncatch,_KThrow,_KRethrow,_KBind,_KUnbind,_KRest,_KTypeError,_KUnbound,_KService
+    _KAllocate,_KArguments,_KPoll,_KCatch,_KUncatch,_KThrow,_KRethrow,_KBind,_KUnbind,_KRest,_KTypeError,_KUnbound,_KService,
+    _KApply,_KApplied
 };
 #define KERNEL_COUNT        (sizeof(kernel) / sizeof(kernel[0]))
-#define THREAD_KERNEL       (80 / 4)
 
 // *******************************************************************************************
 //
@@ -449,6 +730,7 @@ int KERRun(void) {
     RVReset(&cpu);
     x = cpu.x;pc = &cpu.pc;
     const uint32_t start = threadMemory[1];
+    threadMemory[2] = threadMemory[3] = 1;
     for (int i = A0;i < A0 + 4;i++) x[i] = KER_NIL;
     for (int i = 0;i < 16;i++) threadMemory[4 + i] = KER_NIL;
     for (uint32_t i = 0;i < KERNEL_COUNT;i++) threadMemory[THREAD_KERNEL + i] = 16 + 4 * i; // Not 0, which is the end

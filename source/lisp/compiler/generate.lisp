@@ -41,7 +41,8 @@
   (or (position c *constants* :test #'same-constant)
       (progn (setq *constants* (append *constants* (list c))) (- (length *constants*) 1))))
 
-(defun same-constant (a b) (eql a b))                   ; equal lists are kept apart, as a program may change one
+(defun same-constant (a b)                              ; equal strings are shared, but not lists
+  (or (eql a b) (and (stringp a) (stringp b) (string= a b))))
 
 ;;; The kernel. The order is the C's : source/components/kernel/include/kernel_module.h
 
@@ -50,7 +51,7 @@
 (defconstant +thread-kernel+ 80)
 
 (let ((n 0))
-  (dolist (k '(allocate arguments poll catch uncatch throw rethrow bind unbind rest type-error unbound service))
+  (dolist (k '(allocate arguments poll catch uncatch throw rethrow bind unbind rest type-error unbound service apply applied))
     (setf (get k 'kernel) n) (incf n)))
 
 (defun call-kernel (name)
@@ -72,7 +73,6 @@
 (defun immediate (c)                                    ; the word for a constant that isn't in memory, or nil
   (cond ((integerp c) (if (and (>= c -1073741824) (< c 1073741824)) (+ (* c 2) 1) nil))
         ((characterp c) (+ (* (char-code c) 256) 2))
-        ((eq c '%unbound) 10)
         (t nil)))
 
 (defun load-object (r c)                                ; a constant that is in the function's list
@@ -468,7 +468,7 @@
 
 (define-generator unwind-protect (node where)           ; the clean up is made twice : for leaving, and for being thrown past
   (let ((landed (gensym)) (end (gensym)) (after (caddr node)))
-    (load-constant 'a0 '%unbound)                       ; which catches everything
+    (emit (li a0 10))                                   ; the unbound marker, which catches everything
     (call-kernel 'catch)
     (emit (bne t1 zero ,landed))
     (with-cleanup (lambda () (call-kernel 'uncatch) (keeping-values (lambda () (generate after 'effect))))
@@ -578,7 +578,10 @@
             (emit-label has) (emit (lw a0 4 a0) (lw a0 0 a0))
             (emit-label end)
             (setf (var-slot v) slot) (start-var v)
-            (when given (restore 'a0 flag) (setf (var-slot given) flag) (start-var given))))))))
+            (when given                                 ; T, not the list
+              (let ((l (gensym)))
+                (restore 'a0 flag) (emit (beq a0 s2 ,l)) (load-constant 'a0 t) (emit-label l))
+              (setf (var-slot given) flag) (start-var given))))))))
 
 ;;; Now the frame's size is known : outgoing arguments, slots, s0 and ra, a multiple of 16.
 

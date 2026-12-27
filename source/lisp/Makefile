@@ -13,8 +13,10 @@ C = $(ROOT)/source/components
 LISP = python3 -B ../bootstrap/lisp.py
 COMPILER = $(addprefix compiler/,assembler.lisp analyse.lisp generate.lisp primitives.lisp world.lisp)
 
-.PHONY: test language analyse assembler branches first
-test: language analyse assembler branches first
+RUNTIME = base/macros.lisp $(addprefix runtime/,numbers.lisp data.lisp text.lisp)
+
+.PHONY: test language analyse assembler branches first runtime self
+test: language analyse assembler branches first runtime self
 
 language:
 	$(LISP) base/macros.lisp tests/base.lisp
@@ -38,3 +40,25 @@ $(OUT)/first.world: base/macros.lisp $(COMPILER) tests/first.lisp ../bootstrap/l
 first: $(OUT)/kerneltest $(OUT)/first.world
 	$(OUT)/kerneltest $(OUT)/first.world
 	$(OUT)/kerneltest $(OUT)/first.world always
+
+# The runtime, compiled
+$(OUT)/runtime.world: $(RUNTIME) $(COMPILER) tests/base.lisp tests/runtime.lisp ../bootstrap/lisp.py
+	mkdir -p $(OUT)
+	echo '(make-world (quote ($(foreach f,$(RUNTIME) tests/base.lisp tests/runtime.lisp,"$(f)"))) "$@")' > $(OUT)/runtime-make.lisp
+	$(LISP) base/macros.lisp $(COMPILER) $(OUT)/runtime-make.lisp
+
+runtime: $(OUT)/kerneltest $(OUT)/runtime.world
+	$(OUT)/kerneltest $(OUT)/runtime.world
+	$(OUT)/kerneltest $(OUT)/runtime.world always
+
+# The compiler, compiled by the bootstrap, compiles itself. The two worlds have to be the same.
+$(OUT)/self.world: $(RUNTIME) $(COMPILER) tests/self.lisp ../bootstrap/lisp.py
+	mkdir -p $(OUT)
+	echo '(defvar *own-files* (quote ($(foreach f,$(RUNTIME) $(COMPILER),"$(f)") "$(OUT)/files.lisp" "tests/self.lisp")))' > $(OUT)/files.lisp
+	echo '(make-world *own-files* "$@")' > $(OUT)/self-make.lisp
+	$(LISP) base/macros.lisp $(COMPILER) $(OUT)/files.lisp $(OUT)/self-make.lisp
+
+self: $(OUT)/kerneltest $(OUT)/self.world
+	rm -f $(OUT)/second.world
+	$(OUT)/kerneltest $(OUT)/self.world
+	cmp $(OUT)/self.world $(OUT)/second.world && echo "The two worlds are the same"

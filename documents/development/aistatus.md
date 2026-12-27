@@ -2,7 +2,7 @@
 
 For whoever picks this up. Read it first, then `plans.md`.
 
-**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. There is no Lisp yet.** The framework is here : `source/lispm` starts the hardware, and shows a page that says so. The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. The object layout and the registers are decided (`design.md`). The compiler (`source/lisp/compiler`) works, run by the bootstrap's Lisp (`source/bootstrap/lisp.py`), and its code runs on the PC with the kernel (`source/components/kernel`). It gets through its own source, but can't run itself yet : that needs the functions that it calls, which the bootstrap has in Python (big numbers, hash tables, strings, reading files). They are next, in `source/lisp/runtime`. `lispm` itself doesn't use any of this yet.
+**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. There is no Lisp yet.** The framework is here : `source/lispm` starts the hardware, and shows a page that says so. The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. The object layout and the registers are decided (`design.md`). Phase 4 is done : the compiler (`source/lisp/compiler`), first run by the bootstrap's Lisp (`source/bootstrap/lisp.py`), compiles itself to the same bytes, on the PC. The runtime it needs is in `source/lisp/runtime` and `source/components/kernel`. `lispm` itself doesn't use any of this yet, and nothing of Lisp has run on the board. That is next, and then the rest of phase 5 of `plans.md`.
 
 ## The rules
 
@@ -13,6 +13,8 @@ For whoever picks this up. Read it first, then `plans.md`.
 
 ## Things that would catch you out
 
+- **The compiler compiles its own names.** A symbol that it treats specially when it meets it as a constant, or a variable with the same name as one of the running world's, goes wrong only when it compiles itself. `make -C source/lisp self` finds it.
+- **A macro has to be loaded into the compiler as well as compiled into the world.** `compile-top` does it for new ones.
 - **Build one application for the board at a time.** They share `sdkconfig.p4`, and two at once spoil each other.
 - **The board's display is 24 bit only**, and the pixel hardware mustn't fill the picture at full speed : `hardware.md`.
 - **`DSP_WIDTH` and the others aren't constants.** They are what was chosen when it started. Nothing may take the size for granted, nor keep an array of that size.

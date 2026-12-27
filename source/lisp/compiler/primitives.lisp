@@ -65,6 +65,20 @@
       (generate (caddr node) 'multi)
       (restore 'a4 s) (call-kernel 'throw))))
 
+(define-analyser %apply (x scope) (cons 'apply (analyse-all (cdr x) scope)))
+(define-generator apply (node where)
+  (generate-arguments (cdr node) '(a0 a1))
+  (call-kernel 'apply)
+  (finish-multi where))
+
+;;; For hash tables : a number from where something is, whether it is old, so not about to move, and how
+;;; many collections there have been, of either kind
+
+(define-primitive %address (a0) (emit (ori a0 a0 1)))
+(define-tester %oldp (a0) (emit (srli a5 a0 24) (addi a5 a5 -73) (bne a5 zero ,no)))
+(define-primitive %collections () (emit (lw a0 8 s1)))
+(define-primitive %full-collections () (emit (lw a0 12 s1)))
+
 ;;; Arithmetic. Both being fixnums is done here, and anything else, or a result that won't fit, is
 ;;; done by a function.
 

@@ -4,3 +4,4 @@
 
 - 27th December 2026 : the framework, and a display of any size. It is 24 bit.
 - 27th December 2026 : a RISC-V processor in software, for the PC.
+- 27th December 2026 : the compiler, the kernel and enough of a runtime for the compiler to compile itself, on the PC.
