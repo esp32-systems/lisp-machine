@@ -338,12 +338,14 @@
   (emit-store 'a0 0 'a1)
   (finish where))
 
-;;; (function symbol) : what is in its function slot. If it has none, that is a function which says so when it is
-;;; called.
+;;; (function symbol) : what is in its function slot. A symbol with none has a function called UNDEFINED there, which is looked for now, as
+;;; whoever calls it later couldn't say which symbol it came from.
 (define-generator function (node where)
-  (let ((s (cadr node)))
+  (let ((s (cadr node)) (l (gensym)))
     (load-constant 'a0 s)
-    (emit (lw a0 4 a0))
+    (load-constant 'a1 'undefined)
+    (emit (lw a0 4 a0) (lw a5 4 a0) (beq a5 a1 ,l))
+    (later (emit-label l) (load-constant 'a0 s) (load-constant 'a1 'function) (call-kernel 'type-error))
     (finish where)))
 
 ;;; (progn node ...) : all but the last are only for their effect.
