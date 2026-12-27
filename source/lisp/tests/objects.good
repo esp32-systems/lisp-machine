@@ -1,0 +1,50 @@
+> SHAPE
+> CIRCLE
+> SQUARE
+> AREA
+> AREA
+> AREA
+> *C*
+> (12 25 "C" RED)
+> Error : AREA has no method for (INTEGER)
+> 10
+> 12
+> 432
+> AREA
+> AREA
+> AREA
+> before
+after
+433
+> DESCRIBE-IT
+> DESCRIBE-IT
+> DESCRIBE-IT
+> DESCRIBE-IT
+> DESCRIBE-IT
+> ((CIRCLE SHAPE) FIVE (INTEGER T THING) THING)
+> ("C" 8)
+> INITIALIZE-INSTANCE
+> "auto"
+> PRINT-OBJECT
+> (<square 3> #<CIRCLE>)
+> SHAPE
+> (9 8 "C")
+> Error : CIRCLE has no slot called COLOUR
+> T
+> NIL
+> A
+> B1
+> B2
+> D
+> (D B1 B2 A)
+> POINT
+> #S(POINT :X 1 :Y "two")
+> AREA
+> 0
+> (SETF HALF)
+> (10)
+> #<HASH-TABLE>
+> (10 2)
+> Error : the slot SIDE of SQUARE has no value
+> 180000
+> 

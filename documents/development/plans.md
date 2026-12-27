@@ -69,7 +69,8 @@
 - [x] The everyday functions : `format`, `loop`, sorting, sequences, strings, and places worked out only once.
 - [ ] Streams, and documentation strings.
 - [x] Packages.
-- [ ] A simple CLOS, and threads on core 0.
+- [x] A simple CLOS.
+- [ ] Threads on core 0.
 - [ ] **Done when** our tests and a chosen part of the ANSI tests pass, also with the collector run at every chance.
 
 ### 6. The listener

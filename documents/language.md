@@ -51,6 +51,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `char< a b` | Does one character come before another ? All the capitals come before the small letters. |
 | `char= a &rest l` | Are characters all the same ? |
 | `characterp x` | Is it a character ? |
+| `class-of x` | The name of something's class. Common Lisp's returns the class itself. |
 | `clrhash h` | Empty a hash table. **Returns** the table. |
 | `code-char n` | The character with a number. |
 | `coerce x type` | Turn something into another type. |
@@ -83,6 +84,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `fifth l` | The fifth element of a list, or NIL if there isn't one. |
 | `fill v x` | Put the same thing in every element. **Returns** v. |
 | `find item s &key (test #'eql) (key #'identity) (start 0)` | Look for something in a sequence, and return it, or NIL. find-if asks a function instead. |
+| `find-class name &optional (errorp t)` | Find a class. **Returns** the class. |
 | `find-package x` | Find a package. **Returns** the package, or NIL. |
 | `find-symbol name &optional (package *package*)` | Look for a name without making it. **Returns** the symbol, and :internal, :external or :inherited, or NIL twice if there isn't one. |
 | `first x` | The first element of a list, or NIL if it is empty. The same as car. |
@@ -101,6 +103,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `hash-table-p x` | Is it a hash table ? |
 | `identity x` | What it was given. |
 | `import symbols &optional (package *package*)` | Make symbols of other packages a package's own. It is an error if it has another of the same name. **Returns** T. |
+| `initialize-instance x &rest initargs` | Called by make-instance with a new instance, and the same arguments. An :after method is the usual way to add to it. |
 | `integer-length n` | How many bits a whole number needs, without its sign. |
 | `integerp x` | Is it a whole number, of any size ? |
 | `intern name &optional (package *package*)` | Find the symbol with a name, or make it. |
@@ -128,6 +131,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `make-array n &key initial-element` | Make a vector. There are no arrays of more dimensions yet. |
 | `make-bytes n` | Make an array of bytes. Ours, not Common Lisp's. |
 | `make-hash-table &key test` | Make a table that finds things quickly. |
+| `make-instance name &rest initargs` | Make an instance of a class. **Returns** the instance. |
 | `make-list n &key initial-element` | Make a list of the same thing. |
 | `make-package* name nicknames` | Make a package that uses nothing. Common Lisp's make-package is taken here by the structure's own function. |
 | `make-string n` | Make a string of spaces. |
@@ -162,6 +166,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `princ x` | Print something for people to read, without quotes. **Returns** x. |
 | `princ-to-string x` | What princ would print, as a string. |
 | `print x` | Print something as it would be typed, and then start a new line. Common Lisp's starts the new line first. **Returns** x. |
+| `print-object x stream` | Print something. A method for a class says how its instances are to look. The stream is where to, for format. |
 | `random n` | A number that can't be guessed easily, though it is no good for secrets. **Returns** a whole number from 0 to one less than n. |
 | `rassoc x l &key (test #'eql)` | Find a pair by its cdr. **Returns** the pair, or NIL. |
 | `read-file name` | Read a whole file. Ours, not Common Lisp's. **Returns** its contents, as a string. |
@@ -187,6 +192,9 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `shadow names &optional (package *package*)` | Give a package symbols of its own, in place of those of the same name in the packages that it uses. **Returns** T. |
 | `signal c` | Offer a condition to the handlers, the newest first. One from handler-case doesn't come back. While a function runs, only the handlers older than it are there. **Returns** NIL, if nothing took it. |
 | `signum n` | Its sign : 1, 0 or -1. |
+| `slot-boundp x name` | Has a slot got a value ? |
+| `slot-makunbound x name` | Take a slot's value away. **Returns** the instance. |
+| `slot-value x name` | Read a slot of an instance. setf can change it. |
 | `some f s &rest more` | Is something true of any element ? It stops at the first. **Returns** what the function returned, or NIL. |
 | `sort s before &key (key #'identity)` | Put a sequence in order, by merging, so equal things stay in the order that they were in. **Returns** the sequence in order. |
 | `special-variable-p s` | Has defvar or something like it made this a special variable ? |
@@ -238,9 +246,12 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `cond &rest clauses` | Do the first clause whose test is true. A clause that is only a test has the test's own value. **Returns** the value of that clause's last form, or NIL if no test is true. |
 | `decf place &optional (by 1)` | Subtract from a place. **Returns** the new value. |
 | `declaim &rest what` | Common Lisp's advice to its compiler. It is ignored. |
+| `defclass name supers slots &rest options` | Define a class. It can be done again at any time : instances get the new slots, and keep the values of those that stay. **Returns** the name. |
 | `defconstant name value` | Define something that shouldn't change. Here nothing stops it. **Returns** the name. |
+| `defgeneric name parameters &rest options` | Say that a function is generic. defmethod does it too, so this is only needed to describe one. **Returns** the name. |
 | `define-condition name parents slots &rest options` | Define a type of condition, as a structure. |
 | `defmacro name parameters &rest body` | Define a macro : a function that is given what was typed, and returns what to compile instead. **Returns** the name. |
+| `defmethod name &rest rest` | Define a method : what a generic function does for arguments of some classes. In it, (call-next-method) does what the next most particular one would have done, and (next-method-p) says whether there is one. **Returns** the name. |
 | `defpackage name &rest options` | Define a package. **Returns** the package. |
 | `defparameter name value` | Define a special variable, and give it this value even if it has one. **Returns** the name. |
 | `defsetf name setter` | Say how setf changes a place. |
@@ -276,7 +287,9 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `unless test &rest body` | Do the body if the test is false. **Returns** the value of the last form, or NIL if the test is true. |
 | `when test &rest body` | Do the body if the test is true. **Returns** the value of the last form, or NIL if the test is false. |
 | `while test &rest body` | Repeat while the test is true. Ours, not Common Lisp's. The compiler only knows %while, which has no block for return to leave. **Returns** NIL, unless return is used. |
+| `with-accessors slots x &rest body` | Use accessors as if they were variables. |
 | `with-output-to-string ignored &rest body` | Collect what is printed. **Returns** a string. |
+| `with-slots slots x &rest body` | Use slots as if they were variables. |
 
 ## Variables
 
@@ -288,8 +301,10 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*at*` | How far reading has got in it. |
 | `*change-system*` | T if the system's own functions can be defined again. |
 | `*character-names*` | The characters that have names, as (code . name). |
+| `*classes*` | The names of every class, so that those which inherit from one that changes can be found. |
 | `*column-zero*` | Not used yet. It is for ~&, which needs to know if a line has been started. |
 | `*debugger*` | The function to call with a condition that nothing has handled. |
+| `*generics*` | The names of every generic function. |
 | `*gensyms*` | How many gensym has made. |
 | `*handlers*` | What handles conditions now, as (type . tag) from handler-case, or (type . function) from handler-bind, the newest first. |
 | `*is-sealed*` | T when %seal has been done, as it only is once in a world's life. |
@@ -304,14 +319,17 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*syntax*` | Names that have neither a function nor a value, but which macros and the compiler look for in what is typed. |
 | `*text*` | What is being read. |
 | `*world-file*` | Where the machine starts from, and save-world saves to. |
+| `*write-structure*` | The function that prints a structure, which objects.lisp sets, or NIL. |
 
 ## Structures, and conditions
 
 | | |
 | --- | --- |
+| `class` | A class. supers are names. direct is its own slots and slots includes those that it inherits, each as (name initargs initform-function). names is the slots' names in the order that instances have them. |
 | `condition` | What every condition is. message is its text, and things are what it is about. |
 | `end-of-text` | Reading stopped in the middle of something. The listener then waits for the rest. |
 | `error` | Every error's type. |
+| `generic` | A generic function. methods are lists of (qualifier specialisers function), and cache is what was worked out for each list of classes, or NIL if a method depends on a particular object. |
 | `kernel-error` | An error that the kernel found, in C. |
 | `package` | A package. uses is a list of packages, exports the names that others can use, and table its own symbols by name, each in a list of one, as a symbol can be NIL. They are slots 1 to 5. setf doesn't know them while the first world is made. |
 | `simple-error` | What error makes when it is given text. |

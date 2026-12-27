@@ -80,8 +80,12 @@
          (dotimes (i (%size x)) (when (> i 0) (%write-code 32)) (%write (%slot x i) escape))
          (%write-code 41))
         ((functionp x) (%write-string "#<Function ") (%write (%function-name x) escape) (%write-code 62))
+        ((and *write-structure* (%structurep x)) (funcall *write-structure* x))
         ((%structurep x) (%write-string "#<") (%write (%slot x 0) escape) (%write-code 62))
         (t (%write-string "#<Object>"))))
+
+;;; The function that prints a structure, which objects.lisp sets, or NIL.
+(defvar *write-structure* nil)
 
 ;;; What something looks like when it is printed.
 ;;;

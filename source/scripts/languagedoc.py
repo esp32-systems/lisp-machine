@@ -14,7 +14,7 @@
 #
 import glob,os,re,sys
 top = os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..")
-KINDS = { "defun":"Functions","defmacro":"Macros","defvar":"Variables","defstruct":"Structures, and conditions",
+KINDS = { "defun":"Functions","defmacro":"Macros","defvar":"Variables","defstruct":"Structures, and conditions","defmethod":"Functions",
           "%define-comparison":"Functions","%define-search":"Functions" }
 PARAMETERS = { "%define-comparison":"a &rest l","%define-search":"item s &key (test #'eql) (key #'identity) (start 0)" }
 DEFINITION = re.compile(r"\((def[a-z-]*|%define-[a-z]+) \(?([^ ()]+) ?(.*)")
@@ -54,11 +54,11 @@ for name in sorted(glob.glob(os.path.join(top,"source/lisp/[bcr]*/*.lisp"))):
             missing += 1
 
 found = { kind:{} for kind in KINDS.values() }
-files = [ "base/macros.lisp" ] + [ "runtime/" + f + ".lisp" for f in ("numbers","data","text","structures","evaluate","library","packages","listener") ]
+files = [ "base/macros.lisp" ] + [ "runtime/" + f + ".lisp" for f in ("numbers","data","text","structures","evaluate","library","packages","objects","listener") ]
 for name in files:
     for kind,what,rest,comment in Definitions(os.path.join(top,"source/lisp",name)):
         if kind in KINDS and not what.startswith("%") and what not in ("main","listen-to-user","name"):
-            parameters = PARAMETERS.get(kind,Parameters(rest) if kind in ("defun","defmacro") else "")
+            parameters = PARAMETERS.get(kind,Parameters(rest) if kind in ("defun","defmacro","defmethod") else "")
             found[KINDS[kind]][what] = ((what + " " + parameters).strip(),Description(comment))
 out = [ "# Everything in the language","",
         "Made from the comments in the source by `source/scripts/languagedoc.py`, so don't change it by hand. [What is different from Common Lisp](compatibility.md) has the special forms, and the differences.","" ]

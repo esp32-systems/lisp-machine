@@ -357,6 +357,7 @@
   (labels ((one (place value)
              (cond ((symbolp place) `(setq ,place ,value))
                    ((get (car place) '%setf) `(,(get (car place) '%setf) ,@(cdr place) ,value))
+                   ((get (car place) '%setf-function) `(,(get (car place) '%setf-function) ,value ,@(cdr place)))
                    ((macro-function (car place)) (one (macroexpand-1 place) value))
                    (t (error "setf can't change" place))))
            (all (l) (if l (cons (one (car l) (cadr l)) (all (cddr l))) nil)))
@@ -510,4 +511,10 @@
 ;;;     slots    all of its slots, as (name default)
 ;;;     Returns  the name
 (defun %structure-type (name parent slots)
-  (setf (get name '%parent) parent) (setf (get name '%slots) slots) name)
+  (setf (get name '%parent) parent) (setf (get name '%slots) slots) (setf (get name '%is-structure) t) name)
+
+;;; The symbol whose function changes a place, for (defun (setf name) ...), which is given the new value first.
+;;;
+;;;     name  the function that reads it
+(defun %setf-symbol (name)
+  (or (get name '%setf-function) (setf (get name '%setf-function) (%name "%SETF-" name))))

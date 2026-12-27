@@ -17,7 +17,8 @@
 ;;;     Returns  true or NIL
 (defun %is-a (x type)
   (and (%structurep x)
-       (let ((n (%slot x 0)))
+       (let ((n (%slot x 0)) (order (get (%slot x 0) '%precedence)))
+         (when order (setq n (if (member type order) type nil)))
          (%while (and n (not (eq n type))) (setq n (get n '%parent)))
          n)))
 

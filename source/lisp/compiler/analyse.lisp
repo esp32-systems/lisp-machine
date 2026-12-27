@@ -151,7 +151,9 @@
   (if (constant-symbol x)
       (list 'const x)
       (let ((v (and (not (special-variable-p x)) (look-up 'variable x scope))))
-        (if v (list 'local (capture v)) (list 'global x)))))
+        (cond ((consp v) (analyse (cdr v) scope))       ; from symbol-macrolet
+              (v (list 'local (capture v)))
+              (t (list 'global x))))))
 
 ;;; Say how a special form becomes a node. It goes on the name's property list.
 ;;;
@@ -186,10 +188,13 @@
   (let ((nodes nil) (l (cdr x)))
     (while l
       (let* ((name (car l)) (v (and (not (special-variable-p name)) (look-up 'variable name scope)))
-             (value (analyse (cadr l) scope)))
+             (value (if (consp v) nil (analyse (cadr l) scope))))
         (when (constant-symbol name) (error "a constant can't be changed" name))
-        (when v (setf (var-assigned v) t))
-        (push (if v (list 'set-local (capture v) value) (list 'set-global name value)) nodes))
+        (when (and v (atom v)) (setf (var-assigned v) t))
+        (push (cond ((consp v) (analyse `(setf ,(cdr v) ,(cadr l)) scope))
+                    (v (list 'set-local (capture v) value))
+                    (t (list 'set-global name value)))
+              nodes))
       (setq l (cddr l)))
     (cond ((null nodes) '(const nil))
           ((cdr nodes) (cons 'progn (nreverse nodes)))
@@ -332,6 +337,11 @@
 (define-analyser macrolet (x scope)
   (dolist (m (cadr x))
     (push (list 'macro (car m) (eval `(lambda ,(cadr m) ,@(cddr m)))) scope))
+  (analyse-body (cddr x) scope))
+
+;;; (symbol-macrolet ((name form) ...) form ...) : names that stand for forms. In the scope one is a variable that is (macro . form).
+(define-analyser symbol-macrolet (x scope)
+  (dolist (m (cadr x)) (push (list 'variable (car m) (cons 'macro (cadr m))) scope))
   (analyse-body (cddr x) scope))
 
 ;;; Loops and ways out. Leaving a block from the function that it is in is a jump. From a function inside

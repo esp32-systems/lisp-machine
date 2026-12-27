@@ -50,7 +50,7 @@
   (cond ((and (consp x) (eq (car x) 'progn))
          (let ((l (cdr x))) (%while (cdr l) (eval (car l)) (setq l (cdr l))) (eval (car l))))
         ((and (consp x) (symbolp (car x)) (not (get (car x) 'analyser)) (macro-function (car x))
-              (member (car x) '(defstruct define-condition)))
+              (member (car x) '(defstruct define-condition defclass defgeneric defmethod)))
          (eval (macroexpand-1 x)))
         (t (funcall (%install (compile-form 'eval nil (list x)))))))
 
@@ -93,12 +93,14 @@
 
 ;;; Define a function.
 ;;;
-;;;     name        its name
+;;;     name        its name, or (setf name) for a function that setf calls, with the new value first
 ;;;     parameters  can have &optional, &rest and &key
 ;;;     body        what it does
 ;;;     Returns     the name
 (defmacro defun (name parameters &rest body)
-  `(%define ',name (%named-lambda ,name ,parameters (block ,name ,@body))))
+  (if (consp name)                                      ; (setf something)
+      `(progn (defun ,(%setf-symbol (cadr name)) ,parameters (block ,(cadr name) ,@body)) ',name)
+      `(%define ',name (%named-lambda ,name ,parameters (block ,name ,@body)))))
 
 ;;; Define a macro : a function that is given what was typed, and returns what to compile instead.
 ;;;

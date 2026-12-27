@@ -6,7 +6,7 @@ The language is a part of Common Lisp. What is here has Common Lisp's names, and
 
 | | |
 | --- | --- |
-| Special forms | `quote function lambda if progn setq let let* flet labels macrolet block return-from tagbody go catch throw unwind-protect multiple-value-call multiple-value-prog1 the declare` |
+| Special forms | `quote function lambda if progn setq let let* flet labels macrolet block return-from symbol-macrolet tagbody go catch throw unwind-protect multiple-value-call multiple-value-prog1 the declare` |
 | Functions | Closures, `&optional`, `&rest`, `&key`, with defaults and "supplied" variables, multiple values. A call in the last place is a jump, so a loop can be written as recursion |
 | Macros | `defmacro`, with `&rest` and backquote |
 | Numbers | Whole numbers of any size, and single floats |
@@ -21,16 +21,16 @@ The language is a part of Common Lisp. What is here has Common Lisp's names, and
 
 | Missing | Instead, for now |
 | --- | --- |
-| CLOS : `defclass`, `defgeneric`, `defmethod` | `defstruct` with `:include`, and `typecase` |
+| In CLOS : metaclasses, `change-class`, `:allocation :class`, other method combinations, `shared-initialize`, `slot-missing` and its like | |
 | Streams : `with-open-file`, `read-line` from a file | `read-file` and `write-file`, which do whole files (`api.md`) |
 | Fractions, double floats, complex numbers | `(/ 1 3)` is a float |
 | `sqrt`, `exp`, `log`, `sin` and the rest. `floor` and `truncate` of a float | |
 | Arrays of more than one dimension, and fill pointers | A vector of vectors |
-| `setf` of `(values ...)`, `symbol-macrolet`, `progv`, `define-compiler-macro` | `multiple-value-setq` |
+| `setf` of `(values ...)`, `progv`, `define-compiler-macro` | `multiple-value-setq` |
 | Restarts, and the debugger | `handler-case` |
 | `documentation`, `time`, `disassemble` | |
 
-CLOS, streams, `documentation` and the debugger are in the plan for version 1.0.
+Streams, `documentation` and the debugger are in the plan for version 1.0.
 
 ## Packages
 
@@ -38,13 +38,13 @@ CLOS, streams, `documentation` and the debugger are in the plan for version 1.0.
 
 ```lisp
 > (defpackage :shapes (:use :cl) (:export #:area))
-#<PACKAGE>
+#<PACKAGE SHAPES>
 > (in-package :shapes)
-#<PACKAGE>
+#<PACKAGE SHAPES>
 > (progn (defun area (r) (* 3 r r)) (defun secret () 42))
 SECRET
 > (in-package :cl-user)
-#<PACKAGE>
+#<PACKAGE COMMON-LISP-USER>
 > (shapes:area 2)
 12
 > (shapes:secret)
@@ -54,6 +54,42 @@ Error : SECRET isn't exported by SHAPES
 ```
 
 `:use :cl` is there if you leave `:use` out. `unintern`, `unexport`, `rename-package` and `delete-package` aren't here.
+
+## Objects
+
+`defclass` (several parents, `:initarg :initform :accessor :reader :writer`), `make-instance`, `slot-value`, `with-slots`, `with-accessors`, `defgeneric`, `defmethod` on any arguments, with `:before :after :around`, `(eql thing)`, `call-next-method` and `next-method-p`, and methods of your own for `initialize-instance` and `print-object`. Methods can be for structures and for the types `integer float number string symbol keyword list cons null vector character function` too.
+
+```lisp
+> (defclass shape () ((name :initarg :name :accessor name)))
+SHAPE
+> (defclass circle (shape) ((radius :initarg :radius :initform 1 :accessor radius)))
+CIRCLE
+> (defmethod describe-it ((s shape)) (format nil "a shape called ~a" (name s)))
+DESCRIBE-IT
+> (defmethod describe-it ((c circle)) (format nil "~a, of radius ~d" (call-next-method) (radius c)))
+DESCRIBE-IT
+> (defvar *c* (make-instance 'circle :name "Sun" :radius 7))
+*C*
+> (describe-it *c*)
+"a shape called Sun, of radius 7"
+> (with-slots (radius) *c* (incf radius 3))
+10
+> (defmethod describe-it ((n integer)) "a number")
+DESCRIBE-IT
+> (describe-it 5)
+"a number"
+```
+
+**A class can be defined again while there are instances of it.** They get its new slots, with their first values, and keep the rest.
+
+```lisp
+> (defclass shape () ((name :initarg :name :accessor name) (colour :initform 'red :accessor colour)))
+SHAPE
+> (list (name *c*) (colour *c*) (radius *c*))
+("Sun" RED 10)
+```
+
+Where a class is reached in two ways, it goes where it was last, which nearly always is the standard's order. `class-of` returns the class's name.
 
 ## What is different
 
@@ -82,15 +118,6 @@ NIL
 Error : there is no such element 9 #(1 2)
 ```
 
-**A structure prints only as its type.** You can't read it back.
-
-```lisp
-> (defstruct point x y)
-POINT
-> (make-point :x 1 :y 2)
-#<POINT>
-```
-
 **The system's functions are protected.** `(setq *change-system* t)` lets you define them again, which is how the machine can be changed while it runs. A mistake can stop it, so save first. The compiler's private names are hidden, so yours can be the same.
 
 **Declarations are read and ignored**, as is `declaim`, except for `special`. Everything is always checked, and always compiled : there is no interpreter.
@@ -112,7 +139,7 @@ SQRT
 4.000000
 ```
 
-Libraries from Quicklisp won't load, as nearly all of them need CLOS, streams and ASDF.
+Libraries from Quicklisp won't load, as nearly all of them need streams and ASDF.
 
 ## Other Lisps
 

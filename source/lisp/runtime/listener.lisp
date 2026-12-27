@@ -76,7 +76,7 @@
 ;;;
 ;;; Names that have neither a function nor a value, but which macros and the compiler look for in what is typed,
 ;;; so everybody must get the same one.
-(defvar *syntax* '(special otherwise unquote unquote-splicing quasiquote t nil))
+(defvar *syntax* '(special otherwise call-next-method next-method-p unquote unquote-splicing quasiquote t nil))
 
 ;;; Is it one of those, or a name that starts with % or & ?
 ;;;
