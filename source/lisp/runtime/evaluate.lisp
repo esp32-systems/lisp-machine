@@ -9,6 +9,10 @@
 
 ;;; The compiler gives a fn. Its code goes with the rest, and a function is made that has its constants.
 
+;;; Put a compiled function in memory.
+;;;
+;;;     fn       what the compiler made. Functions among its constants are installed first
+;;;     Returns  the function
 (defun %install (fn)
   (multiple-value-bind (code size) (assemble (car (fn-code fn)))
     (let ((bytes (make-bytes size)) (at 0))
@@ -21,13 +25,27 @@
         (%set-slot f 1 (or (fn-name fn) 'lambda))
         (dolist (x constants f) (%set-slot f i x) (setq i (+ i 1)))))))
 
-(defun %is-fn (x) (and (vectorp x) (= (%size x) 10)))   ; as world.lisp has it
+;;; Is it one of the compiler's fn records, rather than an ordinary constant ? world.lisp tells them in the same
+;;; way.
+;;;
+;;;     x  anything
+(defun %is-fn (x) (and (vectorp x) (= (%size x) 10)))
 
-(defun compile (name &optional definition)              ; a lambda, to a function
+;;; Compile a function.
+;;;
+;;;     name        the symbol to give it to, or NIL
+;;;     definition  (lambda (parameters) form ...)
+;;;     Returns     the function
+(defun compile (name &optional definition)
   (let ((f (%install (compile-form name (cadr definition) (cddr definition)))))
     (when name (%set-slot name 1 f))
     f))
 
+;;; Compile and run a form. A progn's forms are done one at a time, as the first may define a macro that the next
+;;; uses.
+;;;
+;;;     x        the form
+;;;     Returns  its values
 (defun eval (x)
   (cond ((and (consp x) (eq (car x) 'progn))
          (let ((l (cdr x))) (%while (cdr l) (eval (car l)) (setq l (cdr l))) (eval (car l))))
@@ -36,37 +54,95 @@
          (eval (macroexpand-1 x)))
         (t (funcall (%install (compile-form 'eval nil (list x)))))))
 
-(defun load (name)                                      ; a form at a time, as in-package changes how the next is read
+;;; Read a file of Lisp, and run its forms. They are read one at a time, as in-package changes how the next is
+;;; read. The package is put back afterwards.
+;;;
+;;;     name     the file
+;;;     Returns  T
+(defun load (name)
   (let ((*package* *package*) (*text* (read-file name)) (*at* 0))
     (%while (%skip) (eval (%read)))
     t))
 
+;;; How the compiler sees (%named-lambda name parameters form ...) : a lambda that knows its name.
 (define-analyser %named-lambda (x scope) (list 'lambda (analyse-function (cadr x) (caddr x) (cdddr x) scope)))
 
-(defvar *change-system* nil)                            ; T if the system's own functions can be defined again
+;;; T if the system's own functions can be defined again.
+(defvar *change-system* nil)
+
+;;; Give an error if a name is the system's, unless *change-system* is T.
+;;;
+;;;     name  the symbol
 (defun %may-define (name)
   (when (and (get name '%system) (not *change-system*))
     (error "the system uses this name, so choose another, or (setq *change-system* t) :" name)))
 
+;;; What defun does when it is run.
+;;;
+;;;     name     the symbol
+;;;     f        its function
+;;;     Returns  the name
 (defun %define (name f) (%may-define name) (%set-slot name 1 f) name)
+
+;;; What defmacro does when it is run.
+;;;
+;;;     name     the symbol
+;;;     f        the function that expands it
+;;;     Returns  the name
 (defun %define-macro (name f) (%may-define name) (%put name '%macro f) name)
+
+;;; Define a function.
+;;;
+;;;     name        its name
+;;;     parameters  can have &optional, &rest and &key
+;;;     body        what it does
+;;;     Returns     the name
 (defmacro defun (name parameters &rest body)
   `(%define ',name (%named-lambda ,name ,parameters (block ,name ,@body))))
+
+;;; Define a macro : a function that is given what was typed, and returns what to compile instead.
+;;;
+;;;     name        its name
+;;;     parameters  as for a function. They can also be lists, which are taken apart
+;;;     body        returns the new form
+;;;     Returns     the name
 (defmacro defmacro (name parameters &rest body)
   `(%define-macro ',name (%named-lambda ,name ,parameters (block ,name ,@body))))
+
+;;; Define a special variable. If it has a value already it keeps it.
+;;;
+;;;     name     its name, which by custom has a star at each end
+;;;     value    its first value
+;;;     Returns  the name
 (defmacro defvar (name &optional (value nil given))
   `(progn (%proclaim-special ',name) ,(if given `(unless (boundp ',name) (setq ,name ,value)) nil) ',name))
+
+;;; Define a special variable, and give it this value even if it has one.
+;;;
+;;;     name     its name
+;;;     value    its value
+;;;     Returns  the name
 (defmacro defparameter (name value) `(progn (%proclaim-special ',name) (setq ,name ,value) ',name))
+
+;;; Define something that shouldn't change. Here nothing stops it.
+;;;
+;;;     name     its name
+;;;     value    its value
+;;;     Returns  the name
 (defmacro defconstant (name value) `(progn (%proclaim-special ',name) (setq ,name ,value) ',name))
 
 ;;; A listener for tests, on the PC's standard input : a line is a form
 
+;;; Read a line, waiting for each character.
+;;;
+;;;     Returns  the line without its end, or NIL if there will never be any more
 (defun %read-line ()
   (let ((codes nil) (c (%service 9 nil nil nil)))
     (%while (and (>= c 0) (/= c 10)) (setq codes (cons c codes)) (setq c (%service 9 nil nil nil)))
     (if (and (null codes) (< c 0)) nil
         (let* ((n (length codes)) (s (make-string n))) (dolist (c codes s) (setq n (- n 1)) (%set-byte s n c))))))
 
+;;; The tests' listener. It has no prompt. Each line has whole forms, and ends when the input does.
 (defun %listen ()
   (let ((line (%read-line)))
     (%while line

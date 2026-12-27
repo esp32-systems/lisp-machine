@@ -16,8 +16,8 @@ COMPILER = $(addprefix compiler/,assembler.lisp analyse.lisp generate.lisp primi
 RUNTIME = base/macros.lisp $(addprefix runtime/,numbers.lisp data.lisp text.lisp structures.lisp)
 EVERYTHING = $(RUNTIME) $(COMPILER) runtime/evaluate.lisp
 
-.PHONY: world documents test language analyse assembler branches first runtime self listener library
-test: language analyse assembler branches first runtime self listener library documents
+.PHONY: world comments documents test language analyse assembler branches first runtime self listener library
+test: language analyse assembler branches first runtime self listener library documents comments
 
 language:
 	$(LISP) base/macros.lisp tests/base.lisp
@@ -92,3 +92,7 @@ DOCUMENTS = tutorial compatibility api
 documents: $(DOCUMENTS:%=document-%)
 document-%: $(OUT)/kerneltest $(ROOT)/build/lispm.world
 	python3 ../scripts/doctest.py $^ $(ROOT)/documents/$*.md
+
+# That every definition has a comment, and that the list made from them is up to date
+comments:
+	python3 ../scripts/languagedoc.py check

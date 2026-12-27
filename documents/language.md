@@ -1,312 +1,318 @@
 # Everything in the language
 
-Made from the source by `source/scripts/languagedoc.py`, so don't change it by hand. [What is different from Common Lisp](compatibility.md) has the special forms, and the differences. Where there is no note, it does what the Common Lisp function of that name does.
+Made from the comments in the source by `source/scripts/languagedoc.py`, so don't change it by hand. [What is different from Common Lisp](compatibility.md) has the special forms, and the differences.
 
 ## Functions
 
 | | |
 | --- | --- |
-| `* &rest l` |  |
-| `+ &rest l` |  |
-| `- a &rest l` |  |
-| `/ a &optional (b nil given)` | there are no fractions, so what isn't whole is a float |
-| `/= a b` |  |
-| `1+ n` |  |
-| `1- n` |  |
-| `abs n` |  |
-| `acons k v l` |  |
-| `adjoin x l &key (test #'eql)` |  |
-| `alpha-char-p c` |  |
-| `alphanumericp c` |  |
-| `append &rest lists` |  |
-| `apply f &rest arguments` |  |
-| `aref a i` |  |
-| `ash n by` |  |
-| `assoc x l &key (test #'eql)` |  |
-| `assoc-if f l` |  |
-| `atom x` |  |
-| `boundp s` |  |
-| `butlast l &optional (n 1)` |  |
-| `caar x` |  |
-| `cadar x` |  |
-| `cadddr x` |  |
-| `caddr x` |  |
-| `cadr x` |  |
-| `car x` |  |
-| `cdar x` |  |
-| `cdddr x` |  |
-| `cddr x` |  |
-| `cdr x` |  |
-| `ceiling a &optional (b 1)` |  |
-| `char s i` |  |
-| `char-code c` |  |
-| `char-downcase c` |  |
-| `char-equal a b` |  |
-| `char-upcase c` |  |
-| `char< a b` |  |
-| `char= a &rest l` |  |
-| `characterp x` |  |
-| `clrhash h` |  |
-| `code-char n` |  |
-| `coerce x type` |  |
-| `compile name &optional definition` | a lambda, to a function |
-| `complement f` |  |
-| `concatenate type &rest l` |  |
-| `cons a b` |  |
-| `consp x` |  |
-| `constantly x` |  |
-| `copy-list l` |  |
-| `copy-seq s` |  |
-| `copy-tree x` |  |
-| `count item s &key (test #'eql) (key #'identity)` |  |
-| `count-if f s &key (key #'identity)` |  |
-| `delete item s &key (test #'eql) (key #'identity)` |  |
-| `digit-char-p c &optional (base 10)` |  |
-| `do-package* f package` |  |
-| `elt s i` |  |
-| `eq a b` |  |
-| `eql a b` |  |
-| `equal a b` |  |
-| `equalp a b` | the same shape, and equal but for capitals |
-| `error what &rest things` |  |
-| `eval x` |  |
-| `evenp n` |  |
-| `every f s &rest more` |  |
-| `export symbols &optional (package *package*)` |  |
-| `expt base n` | a whole power |
-| `fboundp s` |  |
-| `fifth l` |  |
-| `fill v x` |  |
-| `find-package x` |  |
-| `find-symbol name &optional (package *package*)` |  |
-| `first x` |  |
-| `floatp x` |  |
-| `floor a &optional (b 1)` |  |
-| `format to text &rest arguments` |  |
-| `fourth x` |  |
-| `funcall f &rest arguments` |  |
-| `functionp x` |  |
-| `gcd &optional (a 0) (b 0)` |  |
-| `gensym &optional (prefix "G")` |  |
-| `get s key &optional default` |  |
-| `getf l key &optional default` |  |
-| `gethash k h &optional default` |  |
-| `hash-table-count h` |  |
-| `hash-table-p x` |  |
-| `identity x` |  |
-| `import symbols &optional (package *package*)` |  |
-| `integer-length n` |  |
-| `integerp x` |  |
-| `intern name &optional (package *package*)` |  |
-| `intersection a b &key (test #'eql)` |  |
-| `isqrt n` |  |
-| `keywordp s` |  |
-| `last l` |  |
-| `lcm a b` |  |
-| `length x` |  |
-| `list &rest l` |  |
-| `list* first &rest others` |  |
-| `list-all-packages` |  |
-| `list-length l` |  |
-| `listp x` |  |
-| `load name` | a form at a time, as in-package changes how the next is read |
-| `logand &rest l` |  |
-| `logbitp i n` |  |
-| `logior &rest l` |  |
-| `lognot n` |  |
-| `logtest a b` |  |
-| `logxor &rest l` |  |
-| `lower-case-p c` |  |
-| `macro-function s` |  |
-| `macroexpand-1 x` |  |
-| `make-array n &key initial-element` |  |
-| `make-bytes n` |  |
-| `make-hash-table &key test` |  |
-| `make-list n &key initial-element` |  |
-| `make-package* name nicknames` |  |
-| `make-string n` |  |
-| `map type f s &rest more` |  |
-| `mapc f l` |  |
-| `mapcan f l` |  |
-| `mapcar f l &rest more` |  |
-| `maphash f h` |  |
-| `maplist f l` |  |
-| `max a &rest more` |  |
-| `member x l &key (test #'eql)` |  |
-| `member-if f l` |  |
-| `min a &rest more` |  |
-| `minusp n` |  |
-| `mod a b` |  |
-| `nconc &rest lists` |  |
-| `not x` |  |
-| `notany f &rest s` |  |
-| `notevery f &rest s` |  |
-| `nreverse l` |  |
-| `nth n l` |  |
-| `nthcdr n l` |  |
-| `null x` |  |
-| `numberp x` |  |
-| `oddp n` |  |
-| `pairlis ks vs &optional l` |  |
-| `parse-integer s &key (radix 10)` |  |
-| `plusp n` |  |
-| `position x l &key (test #'eql)` |  |
-| `prin1 x` |  |
-| `prin1-to-string x` |  |
-| `princ x` |  |
-| `princ-to-string x` |  |
-| `print x` |  |
-| `random n` | below n, which is a whole number |
-| `rassoc x l &key (test #'eql)` |  |
-| `read-file name` |  |
-| `read-from-string s` |  |
-| `read-line` | a line that is typed, without its end |
-| `reduce f s &key (initial-value nil given) (key #'identity) from-end` |  |
-| `rem a b` |  |
-| `remhash k h` |  |
-| `remove item s &key (test #'eql) (key #'identity)` |  |
-| `remove-duplicates s &key (test #'eql)` |  |
-| `remove-if f s &key (key #'identity)` |  |
-| `remove-if-not f s &key (key #'identity)` |  |
-| `report c` | a condition, as text |
-| `rest x` |  |
-| `reverse s` |  |
-| `rplaca c v` |  |
-| `rplacd c v` |  |
-| `save-world &optional (name *world-file*)` | and the machine starts with it from then on |
-| `search what in &key (start 0)` | a string in a string |
-| `second x` |  |
-| `set s v` |  |
-| `set-difference a b &key (test #'eql)` |  |
-| `shadow names &optional (package *package*)` |  |
-| `signal c` |  |
-| `signum n` |  |
-| `some f s &rest more` |  |
-| `sort s before &key (key #'identity)` | by merging, so equal things keep their order |
-| `special-variable-p s` |  |
-| `stable-sort s before &key (key #'identity)` |  |
-| `string x` |  |
-| `string-downcase s` |  |
-| `string-equal a b` |  |
-| `string-trim what s` |  |
-| `string-upcase s` |  |
-| `string< a b` |  |
-| `string= a b` |  |
-| `string> a b` |  |
-| `stringp x` |  |
-| `subseq s from &optional to` |  |
-| `subst new old x` |  |
-| `substitute new old s` |  |
-| `svref a i` |  |
-| `symbol-function s` |  |
-| `symbol-name s` |  |
-| `symbol-package s` |  |
-| `symbol-plist s` |  |
-| `symbol-value s` |  |
-| `symbolp x` |  |
-| `terpri` |  |
-| `third x` |  |
-| `throw tag value` |  |
-| `truncate a &optional (b 1)` |  |
-| `type-of x` |  |
-| `typep x type` |  |
-| `union a b &key (test #'eql)` |  |
-| `upper-case-p c` |  |
-| `use-package packages &optional (package *package*)` |  |
-| `values &rest l` |  |
-| `values-list l` |  |
-| `vector &rest l` |  |
-| `vectorp x` |  |
-| `write-file name text` |  |
-| `write-line s` |  |
-| `write-string s` |  |
-| `zerop n` |  |
+| `* &rest l` | Multiply. (\*) is 1. |
+| `+ &rest l` | Add. (+) is 0. |
+| `- a &rest l` | Subtract, or with one number change its sign. |
+| `/ a &optional (b nil given)` | Divide. There are no fractions, so if two whole numbers don't go exactly the answer is a float. |
+| `/= a b` | Are two numbers different ? |
+| `1+ n` | One more. |
+| `1- n` | One less. |
+| `< a &rest l` | Is each less than the next ? |
+| `<= a &rest l` | Is each no greater than the next ? |
+| `= a &rest l` | Are they all equal ? 1 and 1.0 are. |
+| `> a &rest l` | Is each greater than the next ? |
+| `>= a &rest l` | Is each no less than the next ? |
+| `abs n` | A number without its sign. |
+| `acons k v l` | Put a pair on the front of a list of pairs, for assoc. |
+| `adjoin x l &key (test #'eql)` | Put something on the front of a list if it isn't in it. |
+| `alpha-char-p c` | Is it a letter, from A to Z ? |
+| `alphanumericp c` | Is it a letter or a decimal digit ? |
+| `append &rest lists` | Join lists together. All but the last are copied. **Returns** one list with all their elements. |
+| `apply f &rest arguments` | Call a function with its arguments in a list. **Returns** whatever it returns. |
+| `aref a i` | One element of a vector, string or bytes. |
+| `ash n by` | Shift a whole number. Nothing is lost to the left. |
+| `assoc x l &key (test #'eql)` | Find a pair by its car, in a list of pairs. **Returns** the pair, or NIL. |
+| `assoc-if f l` | Find the first pair whose car something is true of. **Returns** the pair, or NIL. |
+| `atom x` | Is it anything but a cons ? NIL is an atom, although it is a list too. **Returns** T if x isn't a cons. |
+| `boundp s` | Has a special variable got a value ? |
+| `butlast l &optional (n 1)` | A list without its last elements. |
+| `caar x` | The car of the car. |
+| `cadar x` | The second element of the first element. |
+| `cadddr x` | The fourth element of a list. |
+| `caddr x` | The third element of a list. |
+| `cadr x` | The second element of a list : the car of the cdr. |
+| `car x` | The first half of a cons, which is the first element of a list. |
+| `cdar x` | The cdr of the car. |
+| `cdddr x` | The list without its first three elements. |
+| `cddr x` | The list without its first two elements. |
+| `cdr x` | The second half of a cons, which is the rest of a list. |
+| `ceiling a &optional (b 1)` | Divide whole numbers, and round up. **Returns** how many times it goes, and what is left over, which isn't positive if b is. |
+| `char s i` | One character of a string. |
+| `char-code c` | A character's number. **Returns** 0 to 255. |
+| `char-downcase c` | A letter as a small one. Anything else is as it was. |
+| `char-equal a b` | Are they the same but for capitals ? |
+| `char-upcase c` | A letter as a capital. Anything else is as it was. |
+| `char< a b` | Does one character come before another ? All the capitals come before the small letters. |
+| `char= a &rest l` | Are characters all the same ? |
+| `characterp x` | Is it a character ? |
+| `clrhash h` | Empty a hash table. **Returns** the table. |
+| `code-char n` | The character with a number. |
+| `coerce x type` | Turn something into another type. |
+| `compile name &optional definition` | Compile a function. **Returns** the function. |
+| `complement f` | Make a function that says the opposite. |
+| `concatenate type &rest l` | Join sequences together. |
+| `cons a b` | Make a cons. If b is a list, it is that list with a in front. |
+| `consp x` | Is it a cons ? NIL isn't. |
+| `constantly x` | Make a function that always returns the same thing, whatever it is given. |
+| `copy-list l` | Copy a list. What is in it is shared. |
+| `copy-seq s` | Copy a sequence. What is in it is shared. |
+| `copy-tree x` | Copy a list, and the lists in it. |
+| `count item s &key (test #'eql) (key #'identity)` | How many times something is in a sequence. |
+| `count-if f s &key (key #'identity)` | How many elements something is true of. |
+| `delete item s &key (test #'eql) (key #'identity)` | The same as remove here. In Common Lisp it may spoil the sequence, so use only what it returns. |
+| `digit-char-p c &optional (base 10)` | Is it a digit ? **Returns** what it is worth, or NIL. |
+| `do-package* f package` | Call a function with each of a package's own symbols. |
+| `elt s i` | One element of any sequence. setf can change it. |
+| `eq a b` | Are they the very same object ? Use it for symbols, and eql for numbers. |
+| `eql a b` | Are they the same object, or the same number of the same type ? 1 and 1.0 aren't. This is what most functions compare with. |
+| `equal a b` | Do they look the same ? Lists are compared element by element, and strings by their characters. |
+| `equalp a b` | Are they the same shape, and equal but for capitals ? 1 and 1.0 are, and it looks inside vectors. |
+| `error what &rest things` | Report an error. If nothing handles it, it goes to \*debugger\*, and if there is none Lisp ends. |
+| `eval x` | Compile and run a form. A progn's forms are done one at a time, as the first may define a macro that the next uses. **Returns** its values. |
+| `evenp n` | Is a whole number even ? |
+| `every f s &rest more` | Is something true of every element ? It stops at the first that it isn't true of. **Returns** T or NIL. Common Lisp's returns the last value. |
+| `export symbols &optional (package *package*)` | Let other packages use some symbols. **Returns** T. |
+| `expt base n` | A number to a power. |
+| `fboundp s` | Has a symbol got a function ? |
+| `fifth l` | The fifth element of a list, or NIL if there isn't one. |
+| `fill v x` | Put the same thing in every element. **Returns** v. |
+| `find item s &key (test #'eql) (key #'identity) (start 0)` | Look for something in a sequence, and return it, or NIL. find-if asks a function instead. |
+| `find-package x` | Find a package. **Returns** the package, or NIL. |
+| `find-symbol name &optional (package *package*)` | Look for a name without making it. **Returns** the symbol, and :internal, :external or :inherited, or NIL twice if there isn't one. |
+| `first x` | The first element of a list, or NIL if it is empty. The same as car. |
+| `floatp x` | Is it a number with a point ? |
+| `floor a &optional (b 1)` | Divide whole numbers, and round down. **Returns** how many times it goes, and what is left over. |
+| `format to text &rest arguments` | Print text, with things filled in : ~a for people, ~s as typed, ~d a number, ~x ~b ~o in other bases, ~5,2f with a point, ~c a character, ~% a new line, ~{ ~} for each of a list, ~[ ~; ~] to choose, and ~p for a plural s. **Returns** NIL, or the string. |
+| `fourth x` | The fourth element of a list, or NIL if there isn't one. |
+| `funcall f &rest arguments` | Call a function that is a value. **Returns** whatever it returns. |
+| `functionp x` | Is it a function ? A symbol that has one isn't. |
+| `gcd &optional (a 0) (b 0)` | The largest whole number that divides both. |
+| `gensym &optional (prefix "G")` | Make a symbol that can't be the same as any other, for a macro's own variables. |
+| `get s key &optional default` | A property of a symbol. setf can change it. |
+| `getf l key &optional default` | Find something in a list of the form (key value key value ...). |
+| `gethash k h &optional default` | Look something up in a hash table. setf puts it there. **Returns** its value, and T if it was there. |
+| `hash-table-count h` | How many things are in a hash table. |
+| `hash-table-p x` | Is it a hash table ? |
+| `identity x` | What it was given. |
+| `import symbols &optional (package *package*)` | Make symbols of other packages a package's own. It is an error if it has another of the same name. **Returns** T. |
+| `integer-length n` | How many bits a whole number needs, without its sign. |
+| `integerp x` | Is it a whole number, of any size ? |
+| `intern name &optional (package *package*)` | Find the symbol with a name, or make it. |
+| `intersection a b &key (test #'eql)` | What is in both lists. |
+| `isqrt n` | The whole part of a square root, by Newton's method. |
+| `keywordp s` | Is it a keyword, such as :test ? |
+| `last l` | The last cons of a list, not the last element. (car (last l)) is that. |
+| `lcm a b` | The smallest whole number that both divide. |
+| `length x` | How many elements there are. |
+| `list &rest l` | Make a list. |
+| `list* first &rest others` | As list, but the last argument is the rest of the list, and not an element : (list\* 1 2 '(3 4)) is (1 2 3 4). **Returns** the list. |
+| `list-all-packages` | Every package, in a new list. |
+| `list-length l` | How long a list is. |
+| `listp x` | Is it a list ? Only the first cons is looked at, so (1 . 2) is taken for one. **Returns** T if x is a cons or NIL. |
+| `load name` | Read a file of Lisp, and run its forms. They are read one at a time, as in-package changes how the next is read. The package is put back afterwards. **Returns** T. |
+| `logand &rest l` | The bits that are 1 in all of them. |
+| `logbitp i n` | Is one bit of a number 1 ? |
+| `logior &rest l` | The bits that are 1 in any of them. |
+| `lognot n` | Every bit the other way. |
+| `logtest a b` | Have two numbers any 1 bits in common ? |
+| `logxor &rest l` | The bits that are 1 in an odd number of them. |
+| `lower-case-p c` | Is it a small letter ? |
+| `macro-function s` | The function that expands a macro, or NIL if the symbol isn't one. It takes the macro's arguments, not the whole form. |
+| `macroexpand-1 x` | Expand a macro once. **Returns** the new form, and T if it was a macro. |
+| `make-array n &key initial-element` | Make a vector. There are no arrays of more dimensions yet. |
+| `make-bytes n` | Make an array of bytes. Ours, not Common Lisp's. |
+| `make-hash-table &key test` | Make a table that finds things quickly. |
+| `make-list n &key initial-element` | Make a list of the same thing. |
+| `make-package* name nicknames` | Make a package that uses nothing. Common Lisp's make-package is taken here by the structure's own function. |
+| `make-string n` | Make a string of spaces. |
+| `map type f s &rest more` | As mapcar, for any sequences. |
+| `mapc f l` | Call a function with each element of a list, for what it does and not for its value. **Returns** the same list. |
+| `mapcan f l` | Call a function that returns lists with each element of a list, and join the results. |
+| `mapcar f l &rest more` | Call a function with each element of a list, or with the first of several lists, then their seconds, and so on, until one ends. **Returns** a list of what it returned. |
+| `maphash f h` | Call a function with everything in a hash table, in no order. **Returns** NIL. |
+| `maplist f l` | Call a function with a list, then with its rest, and so on until it is empty. **Returns** a list of what it returned. |
+| `max a &rest more` | The largest of some numbers. |
+| `member x l &key (test #'eql)` | Look for something in a list. **Returns** the rest of the list, starting with x, or NIL. |
+| `member-if f l` | Look for the first element for which something is true. **Returns** the rest of the list, starting with it, or NIL. |
+| `min a &rest more` | The smallest of some numbers. |
+| `minusp n` | Is it less than 0 ? |
+| `mod a b` | What is left over from floor, which has the sign of b. |
+| `nconc &rest lists` | Join lists together by changing them, without copying. |
+| `not x` | Is it false ? The same as null, but it reads better of an answer than of a list. **Returns** T if x is NIL, and NIL if it is anything else. |
+| `notany f &rest s` | Is something true of no element ? |
+| `notevery f &rest s` | Is there an element that something isn't true of ? |
+| `nreverse l` | Turn a list round, using its own conses. The old list is spoiled, so use only what is returned. **Returns** the same conses, in the opposite order. |
+| `nth n l` | One element of a list, or NIL if it isn't that long. |
+| `nthcdr n l` | A list without its first n elements. |
+| `null x` | Is it the empty list ? **Returns** T if x is NIL. |
+| `numberp x` | Is it a number ? |
+| `oddp n` | Is a whole number odd ? |
+| `pairlis ks vs &optional l` | Make a list of pairs, for assoc, from a list of keys and one of values. |
+| `parse-integer s &key (radix 10)` | Read a whole number from a string. It is an error if there is anything else there but spaces round it. |
+| `plusp n` | Is it more than 0 ? |
+| `position item s &key (test #'eql) (key #'identity) (start 0)` | Look for something in a sequence, and return its number, from 0, or NIL. position-if asks a function instead. |
+| `prin1 x` | Print something as it would be typed, with quotes round strings. **Returns** x. |
+| `prin1-to-string x` | What prin1 would print, as a string. |
+| `princ x` | Print something for people to read, without quotes. **Returns** x. |
+| `princ-to-string x` | What princ would print, as a string. |
+| `print x` | Print something as it would be typed, and then start a new line. Common Lisp's starts the new line first. **Returns** x. |
+| `random n` | A number that can't be guessed easily, though it is no good for secrets. **Returns** a whole number from 0 to one less than n. |
+| `rassoc x l &key (test #'eql)` | Find a pair by its cdr. **Returns** the pair, or NIL. |
+| `read-file name` | Read a whole file. Ours, not Common Lisp's. **Returns** its contents, as a string. |
+| `read-from-string s` | Read the first form in a string. It isn't run. |
+| `read-line` | Wait for a line to be typed. **Returns** the line, without its end. |
+| `reduce f s &key (initial-value nil given) (key #'identity) from-end` | Combine all the elements into one, two at a time : (reduce #'+ '(1 2 3)) is (+ (+ 1 2) 3). |
+| `rem a b` | What is left over from truncate, which has the sign of a. |
+| `remhash k h` | Take something out of a hash table. **Returns** T if it was there. |
+| `remove item s &key (test #'eql) (key #'identity)` | A sequence without one thing, however often it is there. |
+| `remove-duplicates s &key (test #'eql)` | A sequence with each thing in it only once, where it was last. |
+| `remove-if f s &key (key #'identity)` | A sequence without the elements that something is true of. |
+| `remove-if-not f s &key (key #'identity)` | Only the elements that something is true of. |
+| `report c` | What a condition says. Ours, not Common Lisp's, where printing the condition does it. **Returns** a string. |
+| `rest x` | The list without its first element. The same as cdr. |
+| `reverse s` | A sequence in the opposite order. |
+| `rplaca c v` | Change the car of a cons. **Returns** the cons. |
+| `rplacd c v` | Change the cdr of a cons. **Returns** the cons. |
+| `save-world &optional (name *world-file*)` | Save everything. The machine starts with it from then on. Ours, not Common Lisp's. **Returns** the name. |
+| `search what in &key (start 0)` | Look for a string in another. **Returns** where it starts, or NIL. |
+| `second x` | The second element of a list, or NIL if there isn't one. |
+| `set s v` | Change a special variable, by its symbol. **Returns** v. |
+| `set-difference a b &key (test #'eql)` | What is in the first list, and not in the second. |
+| `shadow names &optional (package *package*)` | Give a package symbols of its own, in place of those of the same name in the packages that it uses. **Returns** T. |
+| `signal c` | Offer a condition to the handlers, the newest first. One from handler-case doesn't come back. While a function runs, only the handlers older than it are there. **Returns** NIL, if nothing took it. |
+| `signum n` | Its sign : 1, 0 or -1. |
+| `some f s &rest more` | Is something true of any element ? It stops at the first. **Returns** what the function returned, or NIL. |
+| `sort s before &key (key #'identity)` | Put a sequence in order, by merging, so equal things stay in the order that they were in. **Returns** the sequence in order. |
+| `special-variable-p s` | Has defvar or something like it made this a special variable ? |
+| `stable-sort s before &key (key #'identity)` | The same as sort, which is stable here. |
+| `string x` | Make something a string. |
+| `string-downcase s` | A copy of a string in small letters. |
+| `string-equal a b` | Are two strings the same but for capitals ? |
+| `string-trim what s` | Take characters off both ends of a string. |
+| `string-upcase s` | A copy of a string in capitals. |
+| `string< a b` | Does one string come before another, in the order of the characters' codes ? **Returns** the place where they differ, or NIL. |
+| `string= a b` | Are two strings the same, capitals and all ? |
+| `string> a b` | Does one string come after another ? **Returns** the place where they differ, or NIL. |
+| `stringp x` | Is it a string ? |
+| `subseq s from &optional to` | Copy part of a sequence. |
+| `subst new old x` | Change something for another, everywhere in a list and the lists in it. |
+| `substitute new old s` | Change something for another, everywhere in a sequence. |
+| `svref a i` | One element of a vector. Here it is the same as aref. |
+| `symbol-function s` | A symbol's function. setf can change it. |
+| `symbol-name s` | A symbol's name. **Returns** a string, without the : of a keyword. |
+| `symbol-package s` | The package that a symbol belongs to. |
+| `symbol-plist s` | All of a symbol's properties, as (key value key value ...). |
+| `symbol-value s` | The value of a special variable, by its symbol. There are no checks : see boundp. |
+| `symbolp x` | Is it a symbol ? NIL is one. |
+| `terpri` | Start a new line. **Returns** NIL. |
+| `third x` | The third element of a list, or NIL if there isn't one. |
+| `throw tag value` | Leave everything up to the catch with the same tag. |
+| `truncate a &optional (b 1)` | Divide whole numbers, and drop the fraction, so that it rounds towards 0. **Returns** how many times it goes, and what is left over. |
+| `type-of x` | What type something is. **Returns** a symbol, which is its name for a structure. |
+| `typep x type` | Is something of a type ? |
+| `union a b &key (test #'eql)` | What is in either list. |
+| `upper-case-p c` | Is it a capital letter ? |
+| `use-package packages &optional (package *package*)` | See all that other packages export. It is an error if there would then be two symbols of one name. **Returns** T. |
+| `values &rest l` | Return several values, up to four, or none. |
+| `values-list l` | Return the elements of a list as several values, up to four. |
+| `vector &rest l` | Make a vector from its elements. |
+| `vectorp x` | Is it a vector ? Here a string isn't, as it is in Common Lisp. |
+| `write-file name text` | Write a whole file, in place of any that was there. Ours, not Common Lisp's. **Returns** the name. |
+| `write-line s` | Print a string, and then start a new line. **Returns** the string. |
+| `write-string s` | Print a string as it is. **Returns** the string. |
+| `zerop n` | Is it 0 ? |
 
 ## Macros
 
 | | |
 | --- | --- |
-| `and &rest forms` |  |
-| `assert test &rest ignored` |  |
-| `case key &rest clauses` |  |
-| `cond &rest clauses` |  |
-| `decf place &optional (by 1)` |  |
-| `declaim &rest what` | it is all advice, so it can be ignored |
-| `defconstant name value` |  |
-| `define-condition name parents slots &rest options` |  |
-| `defmacro name parameters &rest body` |  |
-| `defpackage name &rest options` |  |
-| `defparameter name value` |  |
-| `defsetf name setter` |  |
-| `defstruct what &rest slots` |  |
-| `defun name parameters &rest body` |  |
-| `defvar name &optional (value nil given)` |  |
-| `destructuring-bind pattern form &rest body` |  |
-| `do variables (test &rest results) &rest body` |  |
-| `do-symbols what &rest body` |  |
-| `dolist (variable list &optional result) &rest body` |  |
-| `dotimes (variable count &optional result) &rest body` |  |
-| `ecase key &rest clauses` |  |
-| `handler-bind bindings &rest body` |  |
-| `handler-case form &rest clauses` |  |
-| `ignore-errors &rest body` |  |
-| `in-package name` |  |
-| `incf place &optional (by 1)` |  |
-| `loop &rest l` |  |
-| `maphash-entries h` |  |
-| `multiple-value-bind variables form &rest body` |  |
-| `multiple-value-list form` |  |
-| `multiple-value-setq names form` |  |
-| `or &rest forms` |  |
-| `pop place` |  |
-| `prog1 first &rest body` |  |
-| `prog2 a b &rest body` |  |
-| `psetq &rest pairs` |  |
-| `push x place` |  |
-| `pushnew x place` |  |
-| `return &optional value` |  |
-| `setf &rest pairs` |  |
-| `typecase x &rest clauses` |  |
-| `unless test &rest body` |  |
-| `when test &rest body` |  |
-| `while test &rest body` |  |
-| `with-output-to-string ignored &rest body` |  |
+| `and &rest forms` | Are they all true ? It stops at the first that isn't. **Returns** the value of the last, or NIL if one of them is. |
+| `assert test &rest ignored` | Give an error if something isn't true. |
+| `case key &rest clauses` | Choose by what something is, compared with eql. The keys are not evaluated. **Returns** the value of the clause's last form, or NIL if none matches. |
+| `cond &rest clauses` | Do the first clause whose test is true. A clause that is only a test has the test's own value. **Returns** the value of that clause's last form, or NIL if no test is true. |
+| `decf place &optional (by 1)` | Subtract from a place. **Returns** the new value. |
+| `declaim &rest what` | Common Lisp's advice to its compiler. It is ignored. |
+| `defconstant name value` | Define something that shouldn't change. Here nothing stops it. **Returns** the name. |
+| `define-condition name parents slots &rest options` | Define a type of condition, as a structure. |
+| `defmacro name parameters &rest body` | Define a macro : a function that is given what was typed, and returns what to compile instead. **Returns** the name. |
+| `defpackage name &rest options` | Define a package. **Returns** the package. |
+| `defparameter name value` | Define a special variable, and give it this value even if it has one. **Returns** the name. |
+| `defsetf name setter` | Say how setf changes a place. |
+| `defstruct what &rest slots` | Define a type of structure. **Returns** the name. |
+| `defun name parameters &rest body` | Define a function. **Returns** the name. |
+| `defvar name &optional (value nil given)` | Define a special variable. If it has a value already it keeps it. **Returns** the name. |
+| `destructuring-bind pattern form &rest body` | Take a list apart by a pattern that is like a function's parameters, with &optional, &key and lists inside it. |
+| `do variables (test &rest results) &rest body` | A loop with variables that change together each time. |
+| `do-symbols what &rest body` | Do the body for each of a package's own symbols. Common Lisp's does those that it uses, too. |
+| `dolist (variable list &optional result) &rest body` | Do the body for each element of a list. return leaves it early. |
+| `dotimes (variable count &optional result) &rest body` | Do the body a number of times, counting from 0. return leaves it early. |
+| `ecase key &rest clauses` | As case, but it is an error if nothing matches. |
+| `handler-bind bindings &rest body` | Call a function if there is a condition, while everything is still as it was. |
+| `handler-case form &rest clauses` | Do something, and if there is an error, leave it and do something else. **Returns** the form's values, or those of the clause that was used. |
+| `ignore-errors &rest body` | Do something, and carry on if there is an error. **Returns** its values, or NIL and the condition. |
+| `in-package name` | Change to another package. What is read from then on is in it. **Returns** the package. |
+| `incf place &optional (by 1)` | Add to a place. **Returns** the new value. |
+| `loop &rest l` | Repeat, in something like English : (loop for i from 1 to 10 when (oddp i) collect i). With only forms it repeats them until return. **Returns** what collect, sum and the others gathered, or NIL. |
+| `maphash-entries h` | The entries of a hash table, for the system's own macros. |
+| `multiple-value-bind variables form &rest body` | Give names to the several values that a form returns. Missing ones are NIL, and there may be more than are named. |
+| `multiple-value-list form` | All the values of a form, in a list. |
+| `multiple-value-setq names form` | Put a form's values in variables. **Returns** the first value. |
+| `or &rest forms` | Is any of them true ? It stops at the first that is. **Returns** the value of the first that isn't NIL, or NIL. |
+| `pop place` | Take the first element off the list that is in a place. **Returns** the element. |
+| `prog1 first &rest body` | Do several things, but return the value of the first. |
+| `prog2 a b &rest body` | Do several things, but return the value of the second. |
+| `psetq &rest pairs` | Change several variables at once : every value is worked out before any is changed. **Returns** NIL. |
+| `push x place` | Put something on the front of the list that is in a place. **Returns** the new list. |
+| `pushnew x place` | The same, if it isn't in the list already. **Returns** the list. |
+| `return &optional value` | Leave the nearest block called NIL, which every loop has round it. |
+| `setf &rest pairs` | Change places : (setf (car x) 5). A place is a variable, or something that defsetf or defstruct has said how to change, or a macro that becomes one. **Returns** the last value. |
+| `typecase x &rest clauses` | Choose by what type something is. **Returns** the value of the clause's last form, or NIL if none matches. |
+| `unless test &rest body` | Do the body if the test is false. **Returns** the value of the last form, or NIL if the test is true. |
+| `when test &rest body` | Do the body if the test is true. **Returns** the value of the last form, or NIL if the test is false. |
+| `while test &rest body` | Repeat while the test is true. Ours, not Common Lisp's. The compiler only knows %while, which has no block for return to leave. **Returns** NIL, unless return is used. |
+| `with-output-to-string ignored &rest body` | Collect what is printed. **Returns** a string. |
 
 ## Variables
 
 | | |
 | --- | --- |
-| `*` | the last three values |
-| `**` |  |
-| `***` |  |
-| `*at*` |  |
-| `*change-system*` | T if the system's own functions can be defined again |
-| `*character-names*` |  |
-| `*column-zero*` |  |
-| `*debugger*` | what to call with a condition that nothing handles |
-| `*gensyms*` |  |
-| `*handlers*` | (type . tag or function), the newest first |
-| `*is-sealed*` |  |
-| `*lisp-package*` |  |
-| `*names*` | every symbol, by its name, with a : if it is a keyword |
-| `*nil-properties*` |  |
-| `*package*` | nil until packages.lisp starts them |
-| `*packages*` |  |
-| `*print-to*` | T for the screen, or characters collected, the last first |
-| `*report-with*` | the library's, which knows about ~a and the rest |
-| `*seed*` |  |
-| `*syntax*` |  |
-| `*text*` |  |
-| `*world-file*` |  |
+| `*` | The last value that the listener printed. |
+| `**` | The one before it. |
+| `***` | The one before that. |
+| `*at*` | How far reading has got in it. |
+| `*change-system*` | T if the system's own functions can be defined again. |
+| `*character-names*` | The characters that have names, as (code . name). |
+| `*column-zero*` | Not used yet. It is for ~&, which needs to know if a line has been started. |
+| `*debugger*` | The function to call with a condition that nothing has handled. |
+| `*gensyms*` | How many gensym has made. |
+| `*handlers*` | What handles conditions now, as (type . tag) from handler-case, or (type . function) from handler-bind, the newest first. |
+| `*is-sealed*` | T when %seal has been done, as it only is once in a world's life. |
+| `*lisp-package*` | COMMON-LISP, whose table is \*names\*. |
+| `*names*` | Every symbol of COMMON-LISP and every keyword, by its name, with a : in front if it is a keyword. The first intern makes it. |
+| `*nil-properties*` | NIL's property list. It is a cons, and so has no slot for one. |
+| `*package*` | The package that names are looked for in. It is NIL until packages.lisp has started them. |
+| `*packages*` | Every package. |
+| `*print-to*` | Where printing goes : T for the screen, or a list that the characters' codes are put in, the last first. |
+| `*report-with*` | How a message is filled in. The library sets it, as format is there. |
+| `*seed*` | Where random has got to. Set it to have the same numbers again. |
+| `*syntax*` | Names that have neither a function nor a value, but which macros and the compiler look for in what is typed. |
+| `*text*` | What is being read. |
+| `*world-file*` | Where the machine starts from, and save-world saves to. |
 
 ## Structures, and conditions
 
 | | |
 | --- | --- |
-| `condition` |  |
-| `end-of-text` | reading stopped in the middle of something |
-| `error` |  |
-| `kernel-error` |  |
-| `package` | slots 1 to 5. setf doesn't know them while the first world is made |
-| `simple-error` |  |
-| `type-error` |  |
+| `condition` | What every condition is. message is its text, and things are what it is about. |
+| `end-of-text` | Reading stopped in the middle of something. The listener then waits for the rest. |
+| `error` | Every error's type. |
+| `kernel-error` | An error that the kernel found, in C. |
+| `package` | A package. uses is a list of packages, exports the names that others can use, and table its own symbols by name, each in a list of one, as a symbol can be NIL. They are slots 1 to 5. setf doesn't know them while the first world is made. |
+| `simple-error` | What error makes when it is given text. |
+| `type-error` | Something was of the wrong type. datum is what it was, and expected-type what it should have been. |

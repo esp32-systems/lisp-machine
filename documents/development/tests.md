@@ -6,6 +6,7 @@
 | The PC's RISC-V processor, with the 73 published tests | `make -C source/components/riscv/test test` | 4 seconds |
 | Lisp, from the bottom up : the language in the bootstrap's Lisp, the compiler's first half, the assembler against GNU's (`SEED=n` for other instructions), compiled code and the runtime, also with the collector run at every chance, forms typed to a running world, and the compiler compiling itself to the same bytes | `make -C source/lisp -j4 test` | 35 seconds |
 | Every example in the documents | `make -C source/lisp -j3 documents` | 3 seconds |
+| Every definition in the Lisp has a comment, and `language.md` is up to date | `make -C source/lisp comments` | At once |
 | Compiled Lisp on the board, with the same world as the PC. | `make -C source/lisp runtime`, `make upload` in `source/tests/testlisp`, then `boardlog.py 10` | A minute and a half |
 | Speed, on the board | `make upload` in `source/tests/testspeed`, then `boardlog.py 22`. The results are in `hardware.md` | 20 seconds |
 | The control link | `build/lispm -headless -control 6991`, then `control.py --port tcp:localhost:6991 shot` | 5 seconds |

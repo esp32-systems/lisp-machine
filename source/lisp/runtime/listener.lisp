@@ -7,19 +7,34 @@
 ;;;
 ;;; *******************************************************************************************
 
-(defvar * nil)                                          ; the last three values
+;;; The last value that the listener printed.
+(defvar * nil)
+
+;;; The one before it.
 (defvar ** nil)
+
+;;; The one before that.
 (defvar *** nil)
 
-(defun %read-forms (text)                               ; all that is in the text, or MORE if it isn't finished
+;;; Read all that is in some text.
+;;;
+;;;     text     what has been typed
+;;;     Returns  a list of the forms, or MORE if the last isn't finished
+(defun %read-forms (text)
   (handler-case
       (let ((*text* text) (*at* 0) (forms nil))
         (%while (%skip) (push (%read) forms))
         (nreverse forms))
     (end-of-text () 'more)))
 
-(defun %typed-line () (or (%read-line) (%service 0 0 nil nil))) ; if there will never be any more, that is the end
+;;; Read a line, and end Lisp if there will never be another.
+;;;
+;;;     Returns  the line
+(defun %typed-line () (or (%read-line) (%service 0 0 nil nil)))
 
+;;; Read lines until the brackets balance.
+;;;
+;;;     Returns  a list of the forms
 (defun %read-from-user ()
   (let* ((text (%typed-line)) (forms (%read-forms text)))
     (%while (eq forms 'more)
@@ -28,6 +43,8 @@
       (setq forms (%read-forms text)))
     forms))
 
+;;; The listener : read, evaluate, print, and go round again. An error is reported, and nothing more on that line
+;;; is done. In front of the prompt is the package, if it isn't the usual one.
 (defun listen-to-user ()
   (%while t
     (unless (eq *package* (find-package "CL-USER")) (princ (package-name *package*)))
@@ -39,21 +56,40 @@
             (setq *** **) (setq ** *) (setq * (car values))))
       (error (c) (format t "Error : ~a~%" (report c))))))
 
+;;; Where the machine starts from, and save-world saves to.
 (defvar *world-file* "/lispm/world")
 
-(defun save-world (&optional (name *world-file*))       ; and the machine starts with it from then on
+;;; Save everything. The machine starts with it from then on. Ours, not Common Lisp's.
+;;;
+;;;     name     the file, if it is to be another
+;;;     Returns  the name
+(defun save-world (&optional (name *world-file*))
   (if (%service 11 name #'main nil) name (error "the world can't be saved as" name)))
 
 ;;; Until there are packages, this is what keeps a user's names from being the system's. Compiled code has the symbols in it, and
 ;;; not their names. So when a private name is taken out of the table, the same name typed later is another symbol.
 
+;;; T when %seal has been done, as it only is once in a world's life.
 (defvar *is-sealed* nil)
 
 ;;; Names that have neither a function nor a value, but which macros and the compiler look for in what is typed.
+;;;
+;;; Names that have neither a function nor a value, but which macros and the compiler look for in what is typed,
+;;; so everybody must get the same one.
 (defvar *syntax* '(special otherwise unquote unquote-splicing quasiquote t nil))
+
+;;; Is it one of those, or a name that starts with % or & ?
+;;;
+;;;     s  a symbol
 (defun %is-syntax (s)
   (or (member s *syntax*) (member (%byte (symbol-name s) 0) '(37 38)))) ; %name and &rest
 
+;;; Keep a user's names from being the system's. Compiled code has the symbols in it, and not their names. So when
+;;; a private name is taken out of the table, the same name typed later is another symbol. Those that are only a
+;;; variable's name in some function go too. What has a function is marked, so that defun won't change it by
+;;; accident.
+;;;
+;;;     private  the compiler's names, from privatenames.py
 (defun %seal (private)
   (intern "NIL")                                        ; (This makes the table)
   (dolist (s *symbols*) (when (or (fboundp s) (macro-function s)) (%put s '%system t)))
@@ -63,6 +99,7 @@
   (%start-packages)
   (setq *is-sealed* t))
 
+;;; Where a world starts, whether it is a new one or was saved.
 (defun main ()
   (unless *is-sealed* (%seal *private-names*))
   (format t "Lisp machine : ~d symbols, ~dK of objects~%~%" (hash-table-count *names*) (%service 10 nil nil nil))

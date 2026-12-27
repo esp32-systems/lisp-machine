@@ -80,6 +80,7 @@
 
 ### 7. Windows
 
+- [ ] A blitter : one interface, in C, that fills, copies (also over itself, for scrolling), draws text through a mask, and blends. Its queue is worked by core 1, which picks the quickest way that was measured : the pixel hardware to fill (365MB/s, in pieces, so that the display isn't starved), DMA to copy (106 to 140MB/s), and the CPU for text and small things. The PC does the same in C, to the same pixels.
 - [ ] Drawing in strips, fonts, the pointer, listener, editor, inspector and debugger. **Done when** a running window's code can be edited and it changes at once, and one world starts at every size.
 
 ### 8. The rest of the machine
@@ -92,7 +93,8 @@ The system is new, so there is nowhere else to look it up. Every example in thes
 
 - [x] `tutorial.md` : how to use it, from the first thing typed to a program of your own that is saved. (Windows and the editor are to be added in phase 7.)
 - [x] `language.md` : every function, macro and variable, made from the source.
-- [ ] A description of each one in it, from documentation strings, which `documentation` gives too.
+- [x] A description of each one in it, from the comments in the source, which every definition has to have : `make -C source/lisp comments` checks.
+- [ ] `documentation`, which gives the same in the machine.
 - [x] `compatibility.md` : what is the same as Common Lisp, what is different or missing, and how to bring in code from other Lisps.
 - [x] `api.md` : how to get at the machine from Lisp : files, text, and adding to it in C.
 - [ ] The screen, keyboard, mouse, sound, internet and UEXT in it, as each is done.

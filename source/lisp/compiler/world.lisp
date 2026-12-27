@@ -11,23 +11,51 @@
 ;;;     its symbol. Every other form becomes a function without a name, and they are called in order when
 ;;;     the world first starts, and then MAIN is.
 
+;;; Where code goes. The kernel has the same number, as KER_CODE.
 (defconstant +code-address+ #x48C00000)
+
+;;; Where objects go. The kernel has the same number, as KER_OLD.
 (defconstant +old-address+ #x49000000)
 
 ;;; Memory is bytes that grow
 
+;;; Memory that is being filled : its address in the machine, its bytes, which are replaced by more when they run
+;;; out, and how many are used.
 (defrecord area address bytes size)
+
+;;; The code.
 (defvar *code-area* nil)
+
+;;; The objects.
 (defvar *old-area* nil)
-(defvar *placed* nil)                                   ; what has been given an address
-(defvar *undefined-function* nil)                       ; its address : what symbols without a function have
-(defvar *placed-strings* nil)                           ; the same for strings, of which equal ones are shared
-(defvar *placed-forms* nil)                             ; not *start-forms* and *symbols*, which are the running world's own
+
+;;; What has been given an address, by the thing itself.
+(defvar *placed* nil)
+
+;;; The address of the function that a symbol without one has.
+(defvar *undefined-function* nil)
+
+;;; The same as *placed* for strings, by what is in them, so equal ones are shared.
+(defvar *placed-strings* nil)
+
+;;; The functions to call when the world starts, the last first. Not *start-forms*, which is the running world's
+;;; own.
+(defvar *placed-forms* nil)
+
+;;; Every symbol in the world. Not *symbols*, which is the running world's own.
 (defvar *placed-symbols* nil)
 
+;;; Make an empty area.
+;;;
+;;;     address  where it will be in the machine
 (defun new-area (address) (make-area address (make-bytes 4096) 0))
 
-(defun reserve (area n)                                 ; the address of n more bytes, which are 0
+;;; Take the next bytes of an area. They are 0.
+;;;
+;;;     area     the area
+;;;     n        how many
+;;;     Returns  the address of the first
+(defun reserve (area n)
   (let ((at (area-size area)) (b (area-bytes area)))
     (when (> (+ at n) (length b))
       (let ((new (make-bytes (* 2 (+ at n)))))
@@ -36,36 +64,70 @@
     (setf (area-size area) (+ at n))
     (+ at (area-address area))))
 
-(defun put (area address n count)                       ; the bottom count bytes of n, the least first
+;;; Write a number, the lowest byte first.
+;;;
+;;;     area     the area
+;;;     address  where to
+;;;     n        the number
+;;;     count    how many bytes of it
+(defun put (area address n count)
   (let ((b (area-bytes area)) (at (- address (area-address area))))
     (dotimes (i count) (setf (aref b (+ at i)) (logand n 255)) (setq n (ash n -8)))))
 
+;;; Write a word among the objects.
+;;;
+;;;     address  where to
+;;;     n        the word
 (defun put-old (address n) (put *old-area* address n 4))
 
+;;; NIL, as a word. It is a cons at the start of the code.
 (defconstant +nil-word+ #x48C00000)
 
-(defun place-object (type length slots)                 ; the address of its first slot
+;;; Make room for an object, and write its header.
+;;;
+;;;     type     its type's number
+;;;     length   what its header says its length is
+;;;     slots    how many words it has
+;;;     Returns  the address of its first slot
+(defun place-object (type length slots)
   (+ 4 (let ((at (reserve *old-area* (* 8 (ash (+ slots 2) -1)))))
          (put-old at (+ (* length 256) (* type 8) 6))
          at)))
 
-(defun place-slots (type values)                        ; an object, given its words
+;;; Make an object from its words.
+;;;
+;;;     type     its type's number
+;;;     values   the words
+;;;     Returns  its address
+(defun place-slots (type values)
   (let* ((at (place-object type (length values) (length values))) (p at))
     (dolist (v values) (put-old p v) (incf p 4))
     at))
 
+;;; Make a string.
+;;;
+;;;     s        the string
+;;;     Returns  its address
 (defun place-string (s)
   (let* ((n (length s)) (at (place-object 3 n (ash (+ n 3) -2))))
     (dotimes (i n) (put *old-area* (+ at i) (char-code (char s i)) 1))
     at))
 
+;;; Make a bignum : 32 bit digits, the lowest first, and as many as show its sign.
+;;;
+;;;     n        the number
+;;;     Returns  its address
 (defun place-bignum (n)
   (let ((digits nil) (rest n))
     (while (not (and digits (or (and (= rest 0) (< (car digits) #x80000000)) (and (= rest -1) (>= (car digits) #x80000000)))))
       (push (logand rest #xFFFFFFFF) digits) (setq rest (ash rest -32)))
     (place-slots 6 (nreverse digits))))
 
-(defun place-symbol (s)                                 ; it is known before its parts are placed
+;;; Make a symbol. Its address is recorded before its parts are placed, as they may lead back to it.
+;;;
+;;;     s        the symbol
+;;;     Returns  its address
+(defun place-symbol (s)
   (let ((at (place-object 0 5 5)))
     (setf (gethash s *placed*) at)
     (push s *placed-symbols*)
@@ -76,7 +138,11 @@
     (put-old (+ at 16) (if (keywordp s) (place t) +nil-word+))
     at))
 
-(defun place (x)                                        ; the word for anything
+;;; Give anything its place in the world, if it hasn't one.
+;;;
+;;;     x        a constant of any kind
+;;;     Returns  the word for it
+(defun place (x)
   (cond ((null x) +nil-word+)
         ((immediate x))
         ((gethash x *placed*))
@@ -92,6 +158,10 @@
         ((and (vectorp x) (= (length x) 10)) (place-function x))
         (t (error "that can't be a constant" x))))
 
+;;; Assemble a function, and place its code and its constants.
+;;;
+;;;     fn       the compiler's record, with its code made
+;;;     Returns  the function's address
 (defun place-function (fn)
   (let ((entry 0))
     (multiple-value-bind (code size) (assemble (car (fn-code fn)))
@@ -102,11 +172,22 @@
       (setf (gethash fn *placed*) at)
       at)))
 
+;;; Give a symbol its function.
+;;;
+;;;     name  the symbol
+;;;     fn    the compiler's record
 (defun install (name fn) (put-old (+ (place name) 4) (place-function fn)))
 
+;;; Compile a form that is to be run when the world first starts.
+;;;
+;;;     x  the form
 (defun start-form (x)
   (push (place-function (compile-form 'start nil (list x))) *placed-forms*))
 
+;;; Compile one form of a file. A defun goes straight into its symbol. A defmacro is also defined here, in the
+;;; compiler that is running, for the forms after it. Most others are run when the world starts.
+;;;
+;;;     x  the form
 (defun compile-top (x)
   (setq x (if (and (consp x) (symbolp (car x)) (macro-function (car x)) 
                    (not (member (car x) '(defun defmacro defvar defparameter defconstant))))
@@ -124,8 +205,18 @@
                              ,(if (cddr x) `(setq ,(cadr x) ,(caddr x)) nil))))
         (t (start-form x))))
 
+;;; Add a word to the end of an area.
+;;;
+;;;     area  the area
+;;;     n     the word
 (defun write-word (area n) (put area (reserve area 4) n 4))
 
+;;; Make a world from its source, and write the file. It is NIL, the function for symbols without one, everything
+;;; in the files, %start-all, which runs the start forms and then main, and the list of all symbols.
+;;;
+;;;     files    the names of the files, in order
+;;;     name     the file to write
+;;;     Returns  a list of how big it is, for whoever is watching
 (defun make-world (files name)
   (setq *code-area* (new-area +code-address+)) (setq *old-area* (new-area +old-address+))
   (setq *placed* (make-hash-table)) (setq *placed-strings* (make-hash-table :test 'equal))
@@ -160,6 +251,10 @@
     (%write-areas name (list header *code-area* *old-area*))
     (list 'code (area-size *code-area*) 'objects (area-size *old-area*) 'symbols (length *placed-symbols*))))
 
+;;; Write areas to a file, one after another.
+;;;
+;;;     name   the file
+;;;     areas  the areas
 (defun %write-areas (name areas)
   (let ((n 0) (at 0))
     (dolist (a areas) (incf n (area-size a)))

@@ -20,45 +20,95 @@
   (dolist (r '(ft0 ft1 ft2 ft3 ft4 ft5 ft6 ft7 fs0 fs1 fa0 fa1 fa2 fa3 fa4 fa5))
     (setf (get r 'register) n) (incf n)))
 
+;;; Describe instructions that are put together in the same way. Each name is given its kind, and the numbers that
+;;; go in it.
+;;;
+;;;     kind  which way
+;;;     rows  each is (name number ...), and the comment above them says what the numbers are
 (defmacro define-instructions (kind &rest rows)
   `(dolist (row ',rows)
      (setf (get (car row) 'kind) ',kind)
      (setf (get (car row) 'codes) (cdr row))))
 
 ;; name, funct3, funct7
+
+;;; Two registers to a third. The numbers are funct3 and funct7.
 (define-instructions r
   (add 0 0) (sub 0 32) (sll 1 0) (slt 2 0) (sltu 3 0) (xor 4 0) (srl 5 0) (sra 5 32) (or 6 0) (and 7 0)
   (mul 0 1) (mulh 1 1) (mulhsu 2 1) (mulhu 3 1) (div 4 1) (divu 5 1) (rem 6 1) (remu 7 1))
+
+;;; A register and a constant to a register. The number is funct3.
 (define-instructions i (addi 0) (slti 2) (sltiu 3) (xori 4) (ori 6) (andi 7))
+
+;;; Shifts by a constant. The numbers are funct3 and funct7.
 (define-instructions shift (slli 1 0) (srli 5 0) (srai 5 32))
 ;; name, funct3, major opcode
+
+;;; Loads. The numbers are funct3 and the major opcode.
 (define-instructions load (lb 0 3) (lh 1 3) (lw 2 3) (lbu 4 3) (lhu 5 3) (flw 2 7))
+
+;;; Stores. The numbers are funct3 and the major opcode.
 (define-instructions store (sb 0 35) (sh 1 35) (sw 2 35) (fsw 2 39))
+
+;;; Branches. They are funct3, and the branch that does the opposite, for one that is too far.
 (define-instructions branch (beq 0 bne) (bne 1 beq) (blt 4 bge) (bge 5 blt) (bltu 6 bgeu) (bgeu 7 bltu))
 ;; name, funct7, then funct3 (7 is the usual rounding), and rs2 if it is fixed
+
+;;; Floats. The numbers are funct7, then funct3 (7 is the usual rounding), and rs2 if it is fixed.
 (define-instructions f
   (fadd.s 0 7) (fsub.s 4 7) (fmul.s 8 7) (fdiv.s 12 7) (fsqrt.s 44 7 0) (feq.s 80 2) (flt.s 80 1) (fle.s 80 0)
   (fcvt.w.s 96 1 0) (fcvt.s.w 104 7 0) (fmv.x.w 112 0 0) (fmv.w.x 120 0 0))
 
+;;; A register's number.
+;;;
+;;;     r  its name, such as a0
 (defun %register (r)
   (or (get r 'register) (error "no such register" r)))
 
-(defun fits (n bits)                                    ; as a signed number
+;;; Does a number fit in some bits, with a sign ?
+;;;
+;;;     n     the number
+;;;     bits  how many
+(defun fits (n bits)
   (let ((top (ash 1 (- bits 1)))) (and (>= n (- top)) (< n top))))
 
-(defun %field (n from count to)                         ; count bits of n, starting at from, moved to to
+;;; Move some bits of a number, to put an instruction together.
+;;;
+;;;     n      the number
+;;;     from   the lowest bit wanted
+;;;     count  how many
+;;;     to     where the lowest is to go
+(defun %field (n from count to)
   (ash (logand (ash n (- from)) (- (ash 1 count) 1)) to))
 
-(defun %small (r) (and (>= r 8) (< r 16)))              ; a register that most 16 bit instructions can use
+;;; Is it one of the eight registers that most 16 bit instructions can use, s0, s1 and a0 to a5 ?
+;;;
+;;;     r  its number
+(defun %small (r) (and (>= r 8) (< r 16)))
 
-(defun %word (n)                                        ; the bottom 32 bits, as a signed number
+;;; The bottom 32 bits of a number, taken as a signed one.
+;;;
+;;;     n  the number
+(defun %word (n)
   (let ((n (logand n #xFFFFFFFF))) (if (< n #x80000000) n (- n #x100000000))))
 
 ;;; The 16 bit instructions. Each gives nil if it won't do.
 
+;;; Put together a 16 bit instruction with a register and a 6 bit constant.
+;;;
+;;;     f3   its top three bits
+;;;     op   its bottom two
+;;;     rd   the register's number
+;;;     imm  the constant
 (defun %ci (f3 op rd imm)
   (logior (ash f3 13) (%field imm 5 1 12) (ash rd 7) (%field imm 0 5 2) op))
 
+;;; A 16 bit instruction that does the same as an addi, of which there are five kinds.
+;;;
+;;;     rd       the register to put it in
+;;;     rs       the register to add to
+;;;     imm      the constant
+;;;     Returns  the instruction, or NIL if there isn't one
 (defun %short-addi (rd rs imm)
   (cond ((and (= rd 0) (= rs 0) (= imm 0)) 1)
         ((= rd 0) nil)
@@ -70,6 +120,14 @@
         ((and (= rs 0) (fits imm 6)) (%ci 2 1 rd imm))
         ((and (= imm 0) (/= rs 0)) (logior #x8002 (ash rd 7) (ash rs 2)))))
 
+;;; A 16 bit instruction that does the same as one with three registers. They all put the answer in one of the two
+;;; that it came from.
+;;;
+;;;     op       the instruction's name
+;;;     rd       the register to put it in
+;;;     a        the first to use
+;;;     b        the second
+;;;     Returns  the instruction, or NIL if there isn't one
 (defun %short-r (op rd a b)
   (let ((code (case op (sub 0) (xor 1) (or 2) (and 3))))
     (when (and (= rd b) (/= rd a) (not (eq op 'sub))) (setq b a) (setq a rd))
@@ -80,11 +138,26 @@
           ((and code (= rd a) (%small rd) (%small b))
            (logior #x8C01 (ash (- rd 8) 7) (ash code 5) (ash (- b 8) 2))))))
 
+;;; A 16 bit instruction that does the same as a shift.
+;;;
+;;;     op       the instruction's name
+;;;     rd       the register to put it in
+;;;     rs       the register to shift
+;;;     n        how far
+;;;     Returns  the instruction, or NIL if there isn't one
 (defun %short-shift (op rd rs n)
   (cond ((or (/= rd rs) (= n 0)) nil)
         ((eq op 'slli) (if (/= rd 0) (%ci 0 2 rd n)))
         ((%small rd) (%ci 4 1 (logior (- rd 8) (if (eq op 'srai) 8 0)) n))))
 
+;;; A 16 bit instruction that does the same as a load or a store. sp can reach 256 bytes, and the small registers
+;;; 128.
+;;;
+;;;     op       the instruction's name
+;;;     r        the register to load or store
+;;;     offset   how far from the base
+;;;     base     the register that has the address
+;;;     Returns  the instruction, or NIL if there isn't one
 (defun %short-memory (op r offset base)
   (let ((f3 (case op (lw 2) (flw 3) (sw 6) (fsw 7))))
     (cond ((or (null f3) (< offset 0) (/= (logand offset 3) 0)) nil)
@@ -99,10 +172,21 @@
 
 ;;; One instruction that isn't a branch, as a number. It is a 16 bit one if its bottom two bits aren't 3.
 
+;;; Put together a 32 bit instruction with a 12 bit constant.
+;;;
+;;;     imm  the constant
+;;;     rs   the register to use
+;;;     f3   funct3
+;;;     rd   the register to put it in
+;;;     op   the major opcode
 (defun %i-type (imm rs f3 rd op)
   (unless (fits imm 12) (error "too big for an instruction" imm))
   (logior (%field imm 0 12 20) (ash rs 15) (ash f3 12) (ash rd 7) op))
 
+;;; Turn one instruction, which isn't a branch or li, into a number.
+;;;
+;;;     x        the instruction, as a list
+;;;     Returns  the number. It is a 16 bit instruction if its bottom two bits aren't both 1
 (defun encode (x)
   (let* ((op (car x)) (codes (get op 'codes)) (a (cadr x)) (b (caddr x)) (c (cadddr x)))
     (case (get op 'kind)
@@ -138,20 +222,44 @@
 
 ;;; Branches. The offset is from the instruction, and size is what it has been given : 2, 4 or 8.
 
+;;; Put together a 32 bit branch.
+;;;
+;;;     f3      funct3
+;;;     a       the first register to compare
+;;;     b       the second
+;;;     offset  how far to go, from the instruction
 (defun %b-type (f3 a b offset)
   (logior (%field offset 12 1 31) (%field offset 5 6 25) (ash b 20) (ash a 15) (ash f3 12) (%field offset 1 4 8)
           (%field offset 11 1 7) #x63))
 
+;;; Put together a 32 bit jump.
+;;;
+;;;     rd      where the return address goes, 0 if it isn't wanted
+;;;     offset  how far to go, from the instruction
 (defun %j-type (rd offset)
   (logior (%field offset 20 1 31) (%field offset 1 10 21) (%field offset 11 1 20) (%field offset 12 8 12) (ash rd 7) #x6F))
 
+;;; Has an instruction got a label in it ?
+;;;
+;;;     x  the instruction
 (defun %is-branch (x) (or (eq (car x) 'j) (eq (car x) 'jal) (eq (get (car x) 'kind) 'branch)))
 
+;;; The label that it goes to, which is always last.
+;;;
+;;;     x  the instruction
 (defun %target (x) (car (last x)))
 
-(defun %has-short-form (x)                              ; beq and bne with zero
+;;; Is it a beq or bne with zero, of a small register ? Only those can be 16 bits.
+;;;
+;;;     x  the instruction
+(defun %has-short-form (x)
   (and (or (eq (car x) 'beq) (eq (car x) 'bne)) (eq (caddr x) 'zero) (%small (%register (cadr x)))))
 
+;;; How many bytes a branch needs.
+;;;
+;;;     x        the instruction
+;;;     offset   how far it has to go
+;;;     Returns  2 or 4, or 8 for the opposite branch round a jump
 (defun %branch-size (x offset)
   (cond ((or (eq (car x) 'j) (eq (car x) 'jal))
          (if (and (fits offset 12) (or (eq (car x) 'j) (eq (cadr x) 'ra))) 2 4))
@@ -159,7 +267,13 @@
         ((fits offset 13) 4)
         (t 8)))
 
-(defun %encode-branch (x offset size)                   ; a list of numbers
+;;; Turn a branch into numbers.
+;;;
+;;;     x        the instruction
+;;;     offset   how far to go
+;;;     size     what it has been given : 2, 4 or 8 bytes. It may be more than it needs
+;;;     Returns  a list of one or two numbers
+(defun %encode-branch (x offset size)
   (let ((codes (get (car x) 'codes)))
     (cond ((or (eq (car x) 'j) (eq (car x) 'jal))
            (list (if (= size 2)
@@ -176,6 +290,11 @@
 
 ;;; li is one or two instructions.
 
+;;; Turn li, which loads any constant, into real instructions.
+;;;
+;;;     rd       the register
+;;;     n        the constant
+;;;     Returns  a list of one or two instructions
 (defun %expand-li (rd n)
   (let ((n (%word n)))
     (if (fits n 12)
@@ -186,9 +305,17 @@
 ;;; Everything. Each instruction becomes a vector : the branch or nil, its numbers, its size, and where it
 ;;; is. Branches start as small as they can be, and grow until they all reach.
 
+;;; How many bytes an instruction is.
+;;;
+;;;     n  the instruction, as a number
 (defun %number-size (n) (if (= (logand n 3) 3) 4 2))
 
-(defun assemble (code)                                  ; to a list of (number . bytes), and the total size
+;;; Turn a function's instructions into numbers. Branches start as small as they can be, and any that doesn't
+;;; reach is made bigger, which moves the others, until they all do. They only ever grow, so that ends.
+;;;
+;;;     code     a list of instructions, and symbols, which are labels
+;;;     Returns  a list of (number . bytes), and the total size
+(defun assemble (code)
   (let ((labels (make-hash-table)) (items nil) (changed t) (at 0))
     (dolist (x code)
       (cond ((symbolp x) (push x items))
@@ -217,5 +344,9 @@
               (t (push (cons (aref i 1) (aref i 2)) result))))
       (values (nreverse result) at))))
 
+;;; Where the label that a branch goes to is.
+;;;
+;;;     item    the branch, as assemble keeps it
+;;;     labels  the hash table of them
 (defun %find-label (item labels)
   (or (gethash (%target (aref item 0)) labels) (error "no such label" (aref item 0))))
