@@ -25,3 +25,5 @@ For whoever picks this up. Read it first, then `plans.md`.
 - **The board's allocator rounds big sizes up**, to 256K or 512K, so `_GetAt()` in `kernel.c` fills up with powers of two to reach its address.
 - **The compiler's names are hidden from the reader** (`%seal` in `listener.lisp`), and the system's functions can't be defined again unless `*change-system*` is `T`.
 - After adding a function to the library, run `source/scripts/languagedoc.py`.
+- **Every definition in the Lisp has a comment above it, as in the C** (the owner). `languagedoc.py` puts those of the public ones in `language.md`.
+- `setf` doesn't know a structure's slots while the first world is made, so files that go in it use `%set-slot`.

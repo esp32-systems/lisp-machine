@@ -32,7 +32,7 @@
 
 (defun %write (x escape)
   (cond ((integerp x) (%write-integer x))
-        ((symbolp x) (when (keywordp x) (%write-code 58)) (%write-string (symbol-name x)))
+        ((symbolp x) (cond ((keywordp x) (%write-code 58)) ((and *package* escape x) (%write-package x))) (%write-string (symbol-name x)))
         ((consp x)
          (if (and (eq (car x) 'quote) (consp (cdr x)) (null (cddr x)))
              (progn (%write-code 39) (%write (cadr x) escape))
@@ -143,7 +143,7 @@
               (dolist (c codes s) (setq n (- n 1)) (%set-byte s n c)))))
       (35 (%read-hash (%next)))
       (t (setq *at* (- *at* 1))
-         (let ((s (%token))) (or (%parse-integer s 10) (%parse-float s) (intern (string-upcase s))))))))
+         (let ((s (%token))) (or (%parse-integer s 10) (%parse-float s) (if *package* (%token-symbol (string-upcase s)) (intern (string-upcase s)))))))))
 
 (defun %read-list ()
   (let ((l nil))
@@ -167,6 +167,7 @@
           (if (eq (%size s) 1) (code-char (%byte s 0))
               (dolist (n *character-names* (error "there is no such character" s))
                 (when (string= (string-upcase (cdr n)) (string-upcase s)) (return (code-char (car n))))))))
+    (58 (%make-symbol (string-upcase (%token))))        ; #:name, a symbol that is in no package
     ((120 88) (%parse-integer (%token) 16))
     ((98 66) (%parse-integer (%token) 2))
     ((111 79) (%parse-integer (%token) 8))
@@ -182,3 +183,8 @@
   (if (and (consp x) (symbolp (car x)) (macro-function (car x)))
       (values (apply (macro-function (car x)) (cdr x)) t)
       (values x nil)))
+
+;;; Files, whole. A name that starts with / is on the storage
+
+(defun read-file (name) (or (%service 5 name nil nil) (error "there is no such file" name)))
+(defun write-file (name text) (if (%service 6 name text nil) name (error "it can't be written" name)))

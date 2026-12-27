@@ -21,7 +21,6 @@ The language is a part of Common Lisp. What is here has Common Lisp's names, and
 
 | Missing | Instead, for now |
 | --- | --- |
-| Packages : `defpackage`, `in-package`, `foo:bar` | Every name is in one place. Take those lines out, and start your names with something of their own. Keywords work |
 | CLOS : `defclass`, `defgeneric`, `defmethod` | `defstruct` with `:include`, and `typecase` |
 | Streams : `with-open-file`, `read-line` from a file | `read-file` and `write-file`, which do whole files (`api.md`) |
 | Fractions, double floats, complex numbers | `(/ 1 3)` is a float |
@@ -31,7 +30,30 @@ The language is a part of Common Lisp. What is here has Common Lisp's names, and
 | Restarts, and the debugger | `handler-case` |
 | `documentation`, `time`, `disassemble` | |
 
-Packages, CLOS, streams, `documentation` and the debugger are in the plan for version 1.0.
+CLOS, streams, `documentation` and the debugger are in the plan for version 1.0.
+
+## Packages
+
+`defpackage` (`:use :export :import-from :shadow :nicknames`), `in-package`, `use-package`, `export`, `import`, `shadow`, `find-symbol`, `symbol-package`, `do-symbols`, and `a:b`, `a::b` and `#:c`. The listener shows which you are in, when it isn't `COMMON-LISP-USER`.
+
+```lisp
+> (defpackage :shapes (:use :cl) (:export #:area))
+#<PACKAGE>
+> (in-package :shapes)
+#<PACKAGE>
+> (progn (defun area (r) (* 3 r r)) (defun secret () 42))
+SECRET
+> (in-package :cl-user)
+#<PACKAGE>
+> (shapes:area 2)
+12
+> (shapes:secret)
+Error : SECRET isn't exported by SHAPES
+> (shapes::secret)
+42
+```
+
+`:use :cl` is there if you leave `:use` out. `unintern`, `unexport`, `rename-package` and `delete-package` aren't here.
 
 ## What is different
 
@@ -77,7 +99,7 @@ POINT
 
 ## Bringing in a program
 
-1. Take out `defpackage` and `in-package`, and the package names in front of symbols.
+1. Its `defpackage` should work, if all that it uses is here.
 2. `load` it from a file. The first thing that is missing is reported by name.
 3. Look it up above, or see if it is easily written. A missing function can often be supplied in a line, such as
 
@@ -90,7 +112,7 @@ SQRT
 4.000000
 ```
 
-Libraries from Quicklisp won't load, as nearly all of them need packages, CLOS and ASDF.
+Libraries from Quicklisp won't load, as nearly all of them need CLOS, streams and ASDF.
 
 ## Other Lisps
 

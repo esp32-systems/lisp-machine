@@ -14,7 +14,7 @@
 #       that start with two spaces, and what follows is the answer. Each document has its own world,
 #       which goes on from block to block, as its reader's does.
 #
-import os,subprocess,sys,tempfile
+import os,re,subprocess,sys,tempfile
 
 program,world,documents = sys.argv[1],sys.argv[2],sys.argv[3:]
 wrong = total = 0
@@ -34,7 +34,7 @@ for name in documents:
             expected[-1] += line + "\n"
     if not typed:
         continue
-    marks = [ '(progn (princ "@@{0}@@") *)'.format(i) for i in range(len(typed) + 1) ]        # So that each answer can be found, and * stays
+    marks = [ '(cl:progn (cl:princ "@@{0}@@") cl:*)'.format(i) for i in range(len(typed) + 1) ]        # So that each answer can be found, and * stays
     text = "".join(m + "\n" + t + "\n" for m,t in zip(marks,typed)) + marks[-1] + "\n(%service 0 0 nil nil)\n"
     with tempfile.TemporaryDirectory() as storage:                                  # Its own SD card
         os.mkdir(os.path.join(storage,"lispm"))
@@ -42,9 +42,9 @@ for name in documents:
     for i in range(len(typed)):
         start,end = "@@{0}@@".format(i),"@@{0}@@".format(i + 1)
         got = output.split(start)[1].split(end)[0] if start in output else "(nothing : it had stopped)"
-        got = got.split("\n> " ,1)[-1]                                              # After what princ returned
+        got = re.split(r"\n[^ \n]*> ",got,maxsplit = 1)[-1]                                              # After what princ returned
         got = got[2 * typed[i].count("\n"):] if got.startswith("  " * typed[i].count("\n")) else got
-        got = got[:-2] if got.endswith("> ") else got
+        got = re.sub(r"(^|\n)[^ \n]*> $",r"\1",got)
         total += 1
         if got.strip() != expected[i].strip():
             wrong += 1

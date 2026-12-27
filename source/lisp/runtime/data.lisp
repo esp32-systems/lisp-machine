@@ -105,7 +105,13 @@
 (defun gensym (&optional (prefix "G")) (setq *gensyms* (+ *gensyms* 1)) (%make-symbol (%concatenate prefix *gensyms*)))
 
 (defvar *names* nil)                                    ; every symbol, by its name, with a : if it is a keyword
-(defun intern (name)
+(defvar *package* nil)                                  ; nil until packages.lisp starts them
+(defun intern (name &optional (package *package*))
+  (if (and package (not (and (> (%size name) 1) (eq (%byte name 0) 58))))
+      (%intern-in name (%package package))
+      (%base-intern name)))
+
+(defun %base-intern (name)
   (unless *names*
     (setq *names* (make-hash-table :test 'equal))
     (dolist (s *symbols*) (%puthash (if (keywordp s) (%concatenate ":" (symbol-name s)) (symbol-name s)) *names* s))

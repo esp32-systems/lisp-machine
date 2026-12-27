@@ -451,8 +451,3 @@
         ((floatp x) 'float) ((stringp x) 'string) ((characterp x) 'character) ((functionp x) 'function)
         ((vectorp x) 'vector) (t (%structure-type x))))
 (defmacro declaim (&rest what) nil)                     ; it is all advice, so it can be ignored
-
-;;; Files, whole. A name that starts with / is on the storage
-
-(defun read-file (name) (or (%service 5 name nil nil) (error "there is no such file" name)))
-(defun write-file (name text) (if (%service 6 name text nil) name (error "it can't be written" name)))

@@ -62,6 +62,7 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `count-if f s &key (key #'identity)` |  |
 | `delete item s &key (test #'eql) (key #'identity)` |  |
 | `digit-char-p c &optional (base 10)` |  |
+| `do-package* f package` |  |
 | `elt s i` |  |
 | `eq a b` |  |
 | `eql a b` |  |
@@ -71,10 +72,13 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `eval x` |  |
 | `evenp n` |  |
 | `every f s &rest more` |  |
+| `export symbols &optional (package *package*)` |  |
 | `expt base n` | a whole power |
 | `fboundp s` |  |
 | `fifth l` |  |
 | `fill v x` |  |
+| `find-package x` |  |
+| `find-symbol name &optional (package *package*)` |  |
 | `first x` |  |
 | `floatp x` |  |
 | `floor a &optional (b 1)` |  |
@@ -90,9 +94,10 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `hash-table-count h` |  |
 | `hash-table-p x` |  |
 | `identity x` |  |
+| `import symbols &optional (package *package*)` |  |
 | `integer-length n` |  |
 | `integerp x` |  |
-| `intern name` |  |
+| `intern name &optional (package *package*)` |  |
 | `intersection a b &key (test #'eql)` |  |
 | `isqrt n` |  |
 | `keywordp s` |  |
@@ -101,9 +106,10 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `length x` |  |
 | `list &rest l` |  |
 | `list* first &rest others` |  |
+| `list-all-packages` |  |
 | `list-length l` |  |
 | `listp x` |  |
-| `load name` |  |
+| `load name` | a form at a time, as in-package changes how the next is read |
 | `logand &rest l` |  |
 | `logbitp i n` |  |
 | `logior &rest l` |  |
@@ -117,6 +123,7 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `make-bytes n` |  |
 | `make-hash-table &key test` |  |
 | `make-list n &key initial-element` |  |
+| `make-package* name nicknames` |  |
 | `make-string n` |  |
 | `map type f s &rest more` |  |
 | `mapc f l` |  |
@@ -171,6 +178,7 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `second x` |  |
 | `set s v` |  |
 | `set-difference a b &key (test #'eql)` |  |
+| `shadow names &optional (package *package*)` |  |
 | `signal c` |  |
 | `signum n` |  |
 | `some f s &rest more` |  |
@@ -192,6 +200,7 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `svref a i` |  |
 | `symbol-function s` |  |
 | `symbol-name s` |  |
+| `symbol-package s` |  |
 | `symbol-plist s` |  |
 | `symbol-value s` |  |
 | `symbolp x` |  |
@@ -203,6 +212,7 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `typep x type` |  |
 | `union a b &key (test #'eql)` |  |
 | `upper-case-p c` |  |
+| `use-package packages &optional (package *package*)` |  |
 | `values &rest l` |  |
 | `values-list l` |  |
 | `vector &rest l` |  |
@@ -225,6 +235,7 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `defconstant name value` |  |
 | `define-condition name parents slots &rest options` |  |
 | `defmacro name parameters &rest body` |  |
+| `defpackage name &rest options` |  |
 | `defparameter name value` |  |
 | `defsetf name setter` |  |
 | `defstruct what &rest slots` |  |
@@ -232,12 +243,14 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `defvar name &optional (value nil given)` |  |
 | `destructuring-bind pattern form &rest body` |  |
 | `do variables (test &rest results) &rest body` |  |
+| `do-symbols what &rest body` |  |
 | `dolist (variable list &optional result) &rest body` |  |
 | `dotimes (variable count &optional result) &rest body` |  |
 | `ecase key &rest clauses` |  |
 | `handler-bind bindings &rest body` |  |
 | `handler-case form &rest clauses` |  |
 | `ignore-errors &rest body` |  |
+| `in-package name` |  |
 | `incf place &optional (by 1)` |  |
 | `loop &rest l` |  |
 | `maphash-entries h` |  |
@@ -274,11 +287,15 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `*gensyms*` |  |
 | `*handlers*` | (type . tag or function), the newest first |
 | `*is-sealed*` |  |
+| `*lisp-package*` |  |
 | `*names*` | every symbol, by its name, with a : if it is a keyword |
 | `*nil-properties*` |  |
+| `*package*` | nil until packages.lisp starts them |
+| `*packages*` |  |
 | `*print-to*` | T for the screen, or characters collected, the last first |
 | `*report-with*` | the library's, which knows about ~a and the rest |
 | `*seed*` |  |
+| `*syntax*` |  |
 | `*text*` |  |
 | `*world-file*` |  |
 
@@ -290,5 +307,6 @@ Made from the source by `source/scripts/languagedoc.py`, so don't change it by h
 | `end-of-text` | reading stopped in the middle of something |
 | `error` |  |
 | `kernel-error` |  |
+| `package` | slots 1 to 5. setf doesn't know them while the first world is made |
 | `simple-error` |  |
 | `type-error` |  |

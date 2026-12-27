@@ -11,7 +11,7 @@ import os,re
 top = os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..")
 KINDS = { "defun":"Functions","defmacro":"Macros","defvar":"Variables","defstruct":"Structures, and conditions" }
 found = { kind:{} for kind in KINDS.values() }
-files = [ "base/macros.lisp" ] + [ "runtime/" + f + ".lisp" for f in ("numbers","data","text","structures","evaluate","library","listener") ]
+files = [ "base/macros.lisp" ] + [ "runtime/" + f + ".lisp" for f in ("numbers","data","text","structures","evaluate","library","packages","listener") ]
 for name in files:
     for line in open(os.path.join(top,"source/lisp",name)):
         m = re.match(r"\((defun|defmacro|defvar|defstruct) \(?([^ ()]+) ?(.*)",line)

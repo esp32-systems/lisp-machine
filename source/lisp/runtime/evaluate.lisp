@@ -36,7 +36,10 @@
          (eval (macroexpand-1 x)))
         (t (funcall (%install (compile-form 'eval nil (list x)))))))
 
-(defun load (name) (dolist (x (%read-file name) t) (eval x)))
+(defun load (name)                                      ; a form at a time, as in-package changes how the next is read
+  (let ((*package* *package*) (*text* (read-file name)) (*at* 0))
+    (%while (%skip) (eval (%read)))
+    t))
 
 (define-analyser %named-lambda (x scope) (list 'lambda (analyse-function (cadr x) (caddr x) (cdddr x) scope)))
 

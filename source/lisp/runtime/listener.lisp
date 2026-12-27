@@ -30,6 +30,7 @@
 
 (defun listen-to-user ()
   (%while t
+    (unless (eq *package* (find-package "CL-USER")) (princ (package-name *package*)))
     (princ "> ")
     (handler-case
         (dolist (form (%read-from-user))
@@ -47,13 +48,22 @@
 ;;; not their names. So when a private name is taken out of the table, the same name typed later is another symbol.
 
 (defvar *is-sealed* nil)
+
+;;; Names that have neither a function nor a value, but which macros and the compiler look for in what is typed.
+(defvar *syntax* '(special otherwise unquote unquote-splicing quasiquote t nil))
+(defun %is-syntax (s)
+  (or (member s *syntax*) (member (%byte (symbol-name s) 0) '(37 38)))) ; %name and &rest
+
 (defun %seal (private)
   (intern "NIL")                                        ; (This makes the table)
   (dolist (s *symbols*) (when (or (fboundp s) (macro-function s)) (%put s '%system t)))
   (dolist (s private) (remhash (symbol-name s) *names*))
+  (dolist (s *symbols*)                                 ; and so are those that are only a variable's name in some function
+    (unless (or (keywordp s) (fboundp s) (boundp s) (symbol-plist s) (%is-syntax s)) (remhash (symbol-name s) *names*)))
+  (%start-packages)
   (setq *is-sealed* t))
 
 (defun main ()
   (unless *is-sealed* (%seal *private-names*))
-  (format t "Lisp machine : ~d symbols, ~dK of objects~%~%" (if *names* (hash-table-count *names*) (length *symbols*)) (%service 10 nil nil nil))
+  (format t "Lisp machine : ~d symbols, ~dK of objects~%~%" (hash-table-count *names*) (%service 10 nil nil nil))
   (listen-to-user))
