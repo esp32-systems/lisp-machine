@@ -6,7 +6,7 @@
 - A Common Lisp subset, compiled to RISC-V on both, with a full window system.
 - **Start clean** : nothing from the CADR project.
 - The mouse has a left and a right button only. A standard PC keyboard. Internet access.
-- No fixed display size or colour depth. It starts at 1280 x 720. The owner chose 16 bit, but the board can only do 24.
+- No fixed display size. It starts at 1280 x 720. It is 24 bit : the owner chose 16, but the board can't show it.
 - The board may be used, by agreement with the other sessions : `/aux/systems/board.md`.
 - It is `/aux/systems/lisp-machine` here, and `esp32-systems/lisp-machine` on GitHub.
 
@@ -26,9 +26,9 @@
 - **World file** : on the SD card in `/lispm`. `(save-world)` writes a new file, then swaps it in, so a power cut can't lose the old one.
 - **Bootstrap** : the compiler is written in Lisp. A Python script runs it once to make the first world, and after that it compiles itself.
 - **Keys** : Print Screen is the menu. Scroll Lock breaks into the Lisp debugger, with disassembly in lower case.
-- **Display** : colour, 1280 x 720 at 60Hz to start with, which all the other systems use. 1024 x 768 is a setting. No size is built in : Lisp asks the display for its width, height and stride, and windows, fonts and saved worlds adapt when it changes. The size is a setting, and an option on the PC.
+- **Display** : colour, 1280 x 720 at 60Hz to start with, which all the other systems use. 1024 x 768 is a setting. No size is built in : Lisp asks the display for its width and height, and windows, fonts and saved worlds adapt when it changes. The size is a setting, and an option on the PC.
 - **Display driver** : the shared one is fixed at 1280 x 720, so this project's copy takes its size when it starts. The board's HDMI driver has a 1024 x 768 timing too, but it is untried here.
-- **Colour depth** : not built in either. 24 bit (2.8MB a picture), which is all that the board can show. The PC can do 16 as well, which keeps us honest. Lisp always gives colours as red, green and blue, 8 bits each, and only the lowest drawing functions know how a pixel is stored. Each bitmap has its own depth : 1 bit for masks, 8 for smooth fonts and palette pictures, and 16 or 24. They are converted when drawn, so saved worlds and pictures work at any depth.
+- **Colour depth** : 24 bit everywhere, which is all that the board can show : the screen, the strips and colour bitmaps, so nothing is converted (the owner, 27th December 2026). Lisp gives colours as red, green and blue, and only the lowest drawing functions know how a pixel is stored. Bitmaps of 1 bit are masks, and of 8 are smooth fonts.
 - **Picture memory** : in PSRAM, as in the other systems here. Only what has changed is redrawn : core 1 builds it in strips in internal RAM, and DMA copies them out. The pointer is drawn into the strips too, so it doesn't flicker. Internal RAM (about 570K free) is shared between new objects, the strips and the busiest code, and phase 2 settles how much each gets.
 - **Keyboard** : a standard USB PC keyboard, UK or US layout as a setting, with no special Lisp Machine keys. Editing uses the usual keys : arrows, Home, End, Ctrl-C, Ctrl-X, Ctrl-V, Ctrl-Z, Ctrl-S, and Tab to indent or complete.
 - **Mouse** : left and right buttons only. Left selects and acts, right opens a menu of what can be done to the thing under the pointer. The middle button is never used.
@@ -41,7 +41,7 @@
 
 - [x] The build, the PC's runtime and the shared components, with nothing in them of another machine.
 - [x] The display's size and depth are chosen when it starts.
-- [x] `testdisplay` on the PC, at 1280 x 720 and 1024 x 768, in 16 and 24 bit.
+- [x] `testdisplay` on the PC, at 1280 x 720 and 1024 x 768, in 16 and 24 bit. (16 was taken out later.)
 - [x] `control.py` : files, keys, mouse, pictures, the network, and what the cores do.
 - [x] Both applications build for the board.
 
@@ -50,11 +50,11 @@
 - [x] A test application : hand made RISC-V run from PSRAM and from internal RAM, with calls, allocation, and reads and writes, on one core and then both, with the display on. Fills and copies by the CPU, by DMA and by the pixel hardware.
 - [x] Measured on the board.
 - [x] 1280 x 720 and 1024 x 768 seen on the owner's monitor, in 24 bit. 16 bit can't be done : `hardware.md`.
-- [ ] How the internal RAM is divided, decided from that.
+- [x] How the internal RAM is divided : 256K is the L2 cache, 128K is for new objects, 64K for the strips being drawn, and the rest is for the system, the stacks and the busiest code.
 
 ### 3. The RISC-V interpreter for the PC
 
-- [ ] RV32IMAFC, as much of it as the compiler uses. **Done when** the published tests for that pass.
+- [x] RV32IMAFC. **Done when** the published tests for that pass. They all do.
 
 ### 4. The compiler, and the first world
 
@@ -73,7 +73,7 @@
 
 ### 7. Windows
 
-- [ ] Drawing in strips, fonts, the pointer, listener, editor, inspector and debugger. **Done when** a running window's code can be edited and it changes at once, and one world starts at every size and depth.
+- [ ] Drawing in strips, fonts, the pointer, listener, editor, inspector and debugger. **Done when** a running window's code can be edited and it changes at once, and one world starts at every size.
 
 ### 8. The rest of the machine
 
@@ -89,4 +89,4 @@ Full ANSI, the full metaobject protocol, Lisp on core 1, and running the CADR's 
 
 ## Put off till later
 
-- **16 bit on the board.** The owner asked for it, and the hardware wouldn't : `hardware.md`. It is 24 bit instead, and 16 can still be chosen on the PC. A board with a version 3 chip might do it.
+- **16 bit on the board.** The owner asked for it, and the hardware wouldn't : `hardware.md`. It is 24 bit instead, everywhere. A board with a version 3 chip might do it.

@@ -70,3 +70,8 @@ CONFIG_LWIP_SNTP_STARTUP_DELAY=n
 #
 CONFIG_ESP_SYSTEM_PMP_IDRAM_SPLIT=n
 CONFIG_SPIRAM_PRE_CONFIGURE_MEMORY_PROTECTION=n
+#
+#       A cache of 256K, not 128 : Lisp that uses 256K of PSRAM is ten times quicker, for 128K less internal
+#       RAM (documents/development/hardware.md).
+#
+CONFIG_CACHE_L2_CACHE_256KB=y

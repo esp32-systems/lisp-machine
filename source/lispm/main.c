@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      -display <mode>     The display's size and depth : 1024x768x24
+//      -display <mode>     The display's size : 1024x768
 //      -frames <n>         Stop after so many
 //      -screenshot <file>  Save the picture then (a PPM file on the PC)
 //
@@ -39,7 +39,7 @@ static void _Welcome(void) {
     char text[80];
     DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,PAPER);
     DSPText(40,40,4,"Lisp machine",INK);
-    snprintf(text,sizeof(text),"Display : %d x %d, %d bit",DSP_WIDTH,DSP_HEIGHT,DSP_BITS);
+    snprintf(text,sizeof(text),"Display : %d x %d",DSP_WIDTH,DSP_HEIGHT);
     DSPText(40,100,2,text,INK);
     snprintf(text,sizeof(text),"Internal memory free : %dK",(int)(COMGetFreeSystemMemory() / 1024));
     DSPText(40,124,2,text,INK);
@@ -62,7 +62,7 @@ int MAINPROGRAM(void) {
     SNDInitialise();
     NETInitialise();
     _Welcome();
-    LOG("Lisp machine started : %d x %d x %d",DSP_WIDTH,DSP_HEIGHT,DSP_BITS);
+    LOG("Lisp machine started : %d x %d",DSP_WIDTH,DSP_HEIGHT);
     uint32_t next = COMClock();
     while (COMAppRunning() && (wanted == 0 || frames < wanted)) {
         CTLUpdate();

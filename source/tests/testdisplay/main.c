@@ -2,19 +2,19 @@
 // *******************************************************************************************
 //
 //      Name :      main.c
-//      Purpose :   Display test, at any size and depth.
+//      Purpose :   Display test, at any size.
 //      Date :      11th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      -display <mode>     Such as 1024x768x24
+//      -display <mode>     Such as 1024x768
 //      -frames <n>         Stop after so many
 //      -screenshot <file>  Save the picture then (a PPM file on the PC)
 //
 //      The picture : a white frame round the very edge (all four sides must be seen), bars of the
-//      main colours, ramps of red, green, blue and grey (which show the steps of 16 bit colour), a
+//      main colours, ramps of red, green, blue and grey, a
 //      grid of single pixels, which blurs if the monitor isn't showing it dot for dot, and a block
 //      that moves. The rate of updates is logged, with what the display says that its own is.
 //
@@ -37,7 +37,7 @@ static void _Picture(void) {
         for (int x = 0;x < cell * 8;x++) DSPFillRect(cell + x,h * 5 / 12 + r * h / 20,1,h / 20 - 4,ramps[r] * (x * 255 / (cell * 8 - 1)));
     }
     for (int y = 0;y < 64;y++) for (int x = y & 1;x < 256;x += 2) DSPSetPixel(cell + x,h * 2 / 3 + y,0xFFFFFF);
-    snprintf(text,sizeof(text),"%d x %d, %d bit",w,h,DSP_BITS);
+    snprintf(text,sizeof(text),"%d x %d",w,h);
     DSPText(cell + 280,h * 2 / 3,3,text,0xFFFFFF);
     DSPText(cell + 280,h * 2 / 3 + 40,1,"The quick brown fox (jumps) over the lazy dog : 0123456789",0xFFFFFF);
     DSPFlush(0,h);
@@ -58,7 +58,7 @@ int MAINPROGRAM(void) {
     int frames = 0,wanted = 0,x = 2,second = 0;
     const char *picture = NULL;
     #ifdef TEST_MODE
-    DSPSetModeText(TEST_MODE);                                                      // The board has no options : make upload MODE=1024x768x24
+    DSPSetModeText(TEST_MODE);                                                      // The board has no options : make upload MODE=1024x768
     #endif
     for (int i = 0;i + 1 < COMArgumentCount();i++) {
         const char *option = COMArgument(i),*value = COMArgument(i + 1);
@@ -77,7 +77,7 @@ int MAINPROGRAM(void) {
         DSPFlush(y,40);
         frames++;second++;
         if (COMClock() >= next) {
-            LOG("%d x %d x %d : %d updates in a second, %d frames shown",DSP_WIDTH,DSP_HEIGHT,DSP_BITS,second,(int)DSPGetFrames());
+            LOG("%d x %d : %d updates in a second, %d frames shown",DSP_WIDTH,DSP_HEIGHT,second,(int)DSPGetFrames());
             second = 0;next += 1000;
         }
         CTLUpdate();

@@ -232,7 +232,7 @@ static void _Drawing(void) {
     const uint32_t size = ALIGN(DSP_STRIDE * DSP_HEIGHT);
     if (ppa_register_client(&fill,&filler) == ESP_OK) {
         ppa_fill_oper_config_t f = { .out = { .buffer = fb,.buffer_size = size,.pic_w = DSP_WIDTH,.pic_h = DSP_HEIGHT,
-            .fill_cm = (DSP_BITS == 16) ? PPA_FILL_COLOR_MODE_RGB565 : PPA_FILL_COLOR_MODE_RGB888 },
+            .fill_cm = PPA_FILL_COLOR_MODE_RGB888 },
             .fill_block_w = DSP_WIDTH,.fill_block_h = lines,.fill_argb_color = { .val = 0xFF202040 },.mode = PPA_TRANS_MODE_BLOCKING };
         esp_err_t e = ESP_OK;
         SPEED("Pixel hardware fills",e = ppa_do_fill(filler,&f));
@@ -240,7 +240,7 @@ static void _Drawing(void) {
         ppa_unregister_client(filler);
     }
     if (ppa_register_client(&srm,&mover) == ESP_OK) {
-        const ppa_srm_color_mode_t cm = (DSP_BITS == 16) ? PPA_SRM_COLOR_MODE_RGB565 : PPA_SRM_COLOR_MODE_RGB888;
+        const ppa_srm_color_mode_t cm = PPA_SRM_COLOR_MODE_RGB888;
         ppa_srm_oper_config_t m = { .in = { .buffer = other,.pic_w = DSP_WIDTH,.pic_h = lines,.block_w = DSP_WIDTH,.block_h = lines,.srm_cm = cm },
             .out = { .buffer = fb,.buffer_size = size,.pic_w = DSP_WIDTH,.pic_h = DSP_HEIGHT,.srm_cm = cm },
             .rotation_angle = PPA_SRM_ROTATION_ANGLE_0,.scale_x = 1,.scale_y = 1,.mode = PPA_TRANS_MODE_BLOCKING };
@@ -257,7 +257,7 @@ static void _All(void) {
     char text[100];
     row = 0;
     DSPFillRect(0,0,DSP_WIDTH,DSP_HEIGHT,0x000040);
-    snprintf(text,sizeof(text),"%d x %d x %d, L2 cache %dK, internal RAM free %dK, the biggest piece %dK",DSP_WIDTH,DSP_HEIGHT,DSP_BITS,
+    snprintf(text,sizeof(text),"%d x %d, L2 cache %dK, internal RAM free %dK, the biggest piece %dK",DSP_WIDTH,DSP_HEIGHT,
              CONFIG_CACHE_L2_CACHE_SIZE / 1024,(int)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024),
              (int)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) / 1024));
     _Say(text);

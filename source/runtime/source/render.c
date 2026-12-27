@@ -20,7 +20,7 @@
 static uint8_t *frameBuffer = NULL;                                                 // As the board's
 static SDL_Surface *frameSurface = NULL;
 
-bool DSPIsPossible(int width,int height,int bits) {
+bool DSPIsPossible(int width,int height) {
     return frameBuffer == NULL && width >= SMALLEST && width <= LARGEST && height >= SMALLEST * 3 / 4 && height <= LARGEST && width % 16 == 0;
 }
 
@@ -32,7 +32,7 @@ bool DSPGetSync(uint64_t *at,uint32_t *period) { return false; }                
 void DSPInitialise(void) {
     if (frameBuffer != NULL) return;
     frameBuffer = calloc(DSP_STRIDE * DSP_HEIGHT,1);
-    frameSurface = SDL_CreateSurfaceFrom(DSP_WIDTH,DSP_HEIGHT,(DSP_BITS == 16) ? SDL_PIXELFORMAT_RGB565 : SDL_PIXELFORMAT_BGR24,
+    frameSurface = SDL_CreateSurfaceFrom(DSP_WIDTH,DSP_HEIGHT,SDL_PIXELFORMAT_BGR24,
                                          frameBuffer,DSP_STRIDE);
     if (mainWindow != NULL) SDL_SetWindowSize(mainWindow,DSP_WIDTH,DSP_HEIGHT);
 }

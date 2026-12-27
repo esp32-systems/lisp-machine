@@ -10,6 +10,8 @@
 
 The C128 project is GPL, because of its VIC-II, 6502 and keyboard. None of those is here.
 
+The RISC-V processor (`riscv`) was written here, from the published manual. It is tested with https://github.com/riscv-software-src/riscv-tests (BSD), which is downloaded and isn't kept here.
+
 ## Changed from the master copies
 
-- `display.c`, `draw.c`, `display_module.h` and the runtime's `render.c` : the size and depth are chosen when it starts. The rows copied by DMA, which the emulators use, are gone.
+- `display.c`, `draw.c`, `display_module.h` and the runtime's `render.c` : the size is chosen when it starts. The rows copied by DMA, which the emulators use, are gone.

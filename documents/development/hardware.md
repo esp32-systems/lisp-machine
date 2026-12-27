@@ -5,7 +5,7 @@ An Olimex ESP32-P4-PC, and what matters to a Lisp machine. "Read" is from a data
 | | | |
 | --- | --- | --- |
 | Processor | Two RISC-V cores (RV32IMAFC) at 360MHz, as this chip is before revision 3 | Read : `platformio.ini` |
-| Internal RAM | 768K, about 570K of it free | Measured by amiga-1200 |
+| Internal RAM | 768K, of which 256K is the L2 cache, and about 360K is free | Measured |
 | PSRAM | 32MB, 16 bits wide at 200MHz : 800MB/s at the very most | Read |
 | Flash | 16MB, and slow, so the program is copied to PSRAM and runs there | Read |
 | Sound | An ES8311, which is mono | Read : `sound.c` |
@@ -22,7 +22,7 @@ An Olimex ESP32-P4-PC, and what matters to a Lisp machine. "Read" is from a data
 
 ## Measured
 
-`source/tests/testspeed`, on the board, 27th December 2026, with 1280 x 720 in 24 bit showing. Nanoseconds for one, at 360MHz (2.8ns a clock). The third column is while the other core does the same.
+`source/tests/testspeed`, on the board, 27th December 2026, with 1280 x 720 in 24 bit showing, and an L2 cache of 128K. Nanoseconds for one, at 360MHz (2.8ns a clock). The third column is while the other core does the same.
 
 | | One core | Both |
 | --- | --- | --- |
@@ -46,6 +46,18 @@ An Olimex ESP32-P4-PC, and what matters to a Lisp machine. "Read" is from a data
 | The CPU fills, copies from internal RAM, copies from PSRAM | 47, 59, 36 |
 | DMA copies from internal RAM, from PSRAM | 140, 106 |
 | The pixel hardware fills, copies from PSRAM | 365, 49 |
+
+With an L2 cache of 256K, which is what is used now :
+
+| | 128K | 256K |
+| --- | --- | --- |
+| Internal RAM free | 491K | 363K |
+| 256K of PSRAM, in order | 102 | 18 |
+| 256K of PSRAM, anywhere | 418 | 36 |
+| The same, on both cores (512K in all) | 1009 | 734 |
+| Make a cons in 2MB of PSRAM | 166 | 132 |
+| Write 32 bytes of PSRAM | 654 | 451 |
+| An instruction of 512K of code | 85 | 70 |
 
 What it means :
 

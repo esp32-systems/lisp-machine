@@ -358,7 +358,7 @@ def Main():
   network                       its state, and its address
   mouse <across> <down> [n]     move it ; buttons are 1 left, 2 right
   key <keys> ...                press keys, one after another. Those joined with + go together (ctrl+shift+a)
-  display                       its size and depth
+  display                       its size
   shot [local]                  save the display, as a PNG file (default shot.png)
   cores [seconds]               what each core is doing (default : 10 seconds)
   profile [core] [lines]        where the board's time goes, by function or line, over 2 seconds""")
@@ -447,7 +447,7 @@ def Run(link,words,args):
         Measure(link,float(words[0]) if words else 10)
     elif command == "display":
         Need(words,0,0,"display")
-        print("{0} x {1}, {2} bit".format(*[ int(v,16) for v in link.Command("DISPLAY").split() ]))
+        print("{0} x {1}".format(*[ int(v,16) for v in link.Command("DISPLAY").split() ]))
     else:
         raise ControlError("Unknown command {0} (-h for the commands)".format(command))
 

@@ -61,7 +61,7 @@ static const SIZE *_Find(int width,int height) {
     return NULL;
 }
 
-bool DSPIsPossible(int width,int height,int bits) { return frameBuffer == NULL && bits == 24 && _Find(width,height) != NULL; }
+bool DSPIsPossible(int width,int height) { return frameBuffer == NULL && _Find(width,height) != NULL; }
 
 /**
  * @brief      Create an LT8912B register interface on the board's I2C bus.

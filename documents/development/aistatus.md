@@ -2,7 +2,7 @@
 
 For whoever picks this up. Read it first, then `plans.md`.
 
-**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. There is no Lisp yet.** The framework is here : `source/lispm` starts the hardware, and shows a page that says so. The board's speed is measured (`hardware.md`), and the design follows from that. Next is phase 3 of `plans.md`, the RISC-V interpreter.
+**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. There is no Lisp yet.** The framework is here : `source/lispm` starts the hardware, and shows a page that says so. The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. Next is phase 4 of `plans.md`, the compiler.
 
 ## The rules
 
@@ -13,9 +13,10 @@ For whoever picks this up. Read it first, then `plans.md`.
 
 ## Things that would catch you out
 
+- **Build one application for the board at a time.** They share `sdkconfig.p4`, and two at once spoil each other.
 - **The board's display is 24 bit only**, and the pixel hardware mustn't fill the picture at full speed : `hardware.md`.
-- **`DSP_WIDTH` and the others aren't constants.** They are what was chosen when it started. Nothing may take the size or the depth for granted, nor keep an array of that size.
+- **`DSP_WIDTH` and the others aren't constants.** They are what was chosen when it started. Nothing may take the size for granted, nor keep an array of that size.
 - **On the PC the window exists before the application starts**, so `DSPInitialise()` changes its size.
 - A new display size is a line in `sizes[]` in `display.c`. Its clock must be one that the chip can make : `hardware.md`.
 - ESP-IDF's build needs the repository to have a commit.
-- `testdisplay` has no options on the board. `make compile MODE=1024x768x24`.
+- `testdisplay` has no options on the board. `make compile MODE=1024x768`.

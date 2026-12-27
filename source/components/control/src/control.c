@@ -34,7 +34,7 @@
 //      REPORT <type> <id> <data>   Pretend that a USB device sent this : D (its descriptor), G
 //                                  (a pad), U (unplugged) or M (mouse). id is its VID and PID
 //      STATS                       OK <us> <free memory>
-//      DISPLAY                     OK <width> <height> <bits>
+//      DISPLAY                     OK <width> <height>
 //      SOUND                       OK <data> : the last 10ms played, 16 bit samples, left, right
 //      TASKS                       OK <name>:<core>:<us>, ... since the last TASKS (the board)
 //      LINE <y>                    OK <count><colour>... : a line of the display, count 3
@@ -326,7 +326,7 @@ static void _Tasks(void) {
 
 //
 //      A line of the display, as runs of a colour : most are the same as the one above, or have
-//      few, so a picture is quick to send. It is always sent as 24 bit colours.
+//      few, so a picture is quick to send.
 //
 static void _Line(void) {
     uint32_t y;
@@ -346,7 +346,7 @@ static void _Line(void) {
 }
 
 static void _Display(void) {
-    snprintf(reply,LINE_SIZE,"OK %X %X %X",DSP_WIDTH,DSP_HEIGHT,DSP_BITS);
+    snprintf(reply,LINE_SIZE,"OK %X %X",DSP_WIDTH,DSP_HEIGHT);
 }
 
 static void _Statistics(void) {
