@@ -397,8 +397,9 @@
 ;;; Menus
 
 ;;; A menu. items is a list of (text . function), and NIL for a line. chosen is the number of the one that is under the mouse. moved is
-;;; T once the mouse has been to an item, so that letting go of the button chooses.
-(defstruct (popup-menu (:include window)) items chosen moved)
+;;; T once the mouse has been to an item, so that letting go of the button chooses. pulled is T once the mouse has
+;;; been moved from where it was when the menu was shown.
+(defstruct (popup-menu (:include window)) items chosen moved pulled)
 
 ;;; How high each of a menu's items is, in pixels.
 (defvar *item-height* 24)
@@ -414,7 +415,10 @@
          (m (make-popup-menu :items items :framed nil :paper nil :width width :height height :x (max 0 (min x (- *display-width* width)))
                        :y (max 0 (min y (- *display-height* height))))))
     (open-window m)
-    (setq *grab* (lambda (what x y) (%menu-mouse m what (- x (window-x m)) (- y (window-y m)))))
+    (let ((from-x *mouse-x*) (from-y *mouse-y*))
+      (setq *grab* (lambda (what x y)
+                     (when (or (> (abs (- x from-x)) 4) (> (abs (- y from-y)) 4)) (setf (popup-menu-pulled m) t))
+                     (%menu-mouse m what (- x (window-x m)) (- y (window-y m))))))
     m))
 
 ;;; Draw a menu's item.
@@ -463,7 +467,7 @@
 (defun %menu-mouse (m what x y)
   (let ((i (if (and (>= x 0) (< x (window-width m)) (>= y 1) (< y (- (window-height m) 1))) (truncate (- y 1) *item-height*) nil)))
     (case what
-      (:moved (when (or (> x 4) (> y 4)) (when i (setf (popup-menu-moved m) t)) (%choose-item m i)))
+      (:moved (when (popup-menu-pulled m) (when i (setf (popup-menu-moved m) t)) (%choose-item m i)))
       (:pressed (if i (progn (setf (popup-menu-moved m) t) (%choose-item m i)) (%finish-menu m nil)))
       (:released (cond ((and i (popup-menu-moved m) (nth i (popup-menu-items m))) (%finish-menu m i))
                        ((popup-menu-moved m) (unless i (%finish-menu m nil))))))))

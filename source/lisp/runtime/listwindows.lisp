@@ -156,12 +156,13 @@
       (setq i (+ i 1)))
     (nreverse frames)))
 
-;;; Remember where an error happened. It is called before anything has been undone.
+;;; Remember where an error happened. It is called before anything has been undone. The listener's own functions are left out.
 ;;;
 ;;;     c  the condition
 (defun %note-error (c)
   (let ((l (%running 60)) (hidden '(%running %note-error signal error %wrong-type %kernel-error)))
     (%while (and l (or (member (caar l) hidden) (consp (caar l)))) (setq l (cdr l)))
+    (let ((wanted nil)) (%while (and l (not (eq (caar l) 'listen-to-user))) (push (car l) wanted) (setq l (cdr l))) (setq l (nreverse wanted)))
     (setq *last-error* (cons c l))))
 (setq *note-error* #'%note-error)
 
@@ -172,7 +173,8 @@
   (if (null *last-error*) (notify "Nothing has gone wrong yet.")
       (let ((c (car *last-error*)) (rows nil))
         (push (cons (list (list (report c) #xA02020 nil :bold)) (lambda () (inspect c))) rows)
-        (push (cons "What was running, the last to be called first. Click a name to edit it, or a value to look inside it." nil) rows)
+        (push (cons "What was running, the last to be called first." nil) rows)
+        (push (cons "Click a name to edit it, or a value to look inside it." nil) rows)
         (dolist (f (cdr *last-error*))
           (let ((name (car f)))
             (push (cons "" nil) rows)
