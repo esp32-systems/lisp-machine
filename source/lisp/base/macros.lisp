@@ -158,7 +158,7 @@
            (all (l) (if l (cons (one (car l) (cadr l)) (all (cddr l))) nil)))
     (if (cddr pairs) (cons 'progn (all pairs)) (one (car pairs) (cadr pairs)))))
 
-;;; These work out the place twice, so it must have no side effects. That is put right in the runtime.
+;;; These work out the place twice, so it must have no side effects. runtime/library.lisp has better ones.
 
 (defmacro incf (place &optional (by 1)) `(setf ,place (+ ,place ,by)))
 (defmacro decf (place &optional (by 1)) `(setf ,place (- ,place ,by)))

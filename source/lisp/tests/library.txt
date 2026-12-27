@@ -1,0 +1,4 @@
+(load "runtime/library.lisp")
+(load "tests/base.lisp")
+(load "tests/library.lisp")
+(progn (princ *tests*) (princ " tests in all, ") (princ *failures*) (princ " wrong") (terpri))

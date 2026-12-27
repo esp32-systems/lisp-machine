@@ -16,8 +16,8 @@ COMPILER = $(addprefix compiler/,assembler.lisp analyse.lisp generate.lisp primi
 RUNTIME = base/macros.lisp $(addprefix runtime/,numbers.lisp data.lisp text.lisp structures.lisp)
 EVERYTHING = $(RUNTIME) $(COMPILER) runtime/evaluate.lisp
 
-.PHONY: test language analyse assembler branches first runtime self listener
-test: language analyse assembler branches first runtime self listener
+.PHONY: test language analyse assembler branches first runtime self listener library
+test: language analyse assembler branches first runtime self listener library
 
 language:
 	$(LISP) base/macros.lisp tests/base.lisp
@@ -73,3 +73,8 @@ $(OUT)/listener.world: $(EVERYTHING) tests/listener.lisp ../bootstrap/lisp.py
 listener: $(OUT)/kerneltest $(OUT)/listener.world
 	$(OUT)/kerneltest $(OUT)/listener.world < tests/listener.txt > $(OUT)/listener.out
 	diff tests/listener.good $(OUT)/listener.out && echo "The listener's answers are right"
+
+# The library is loaded by a running world, and so are its tests
+library: $(OUT)/kerneltest $(OUT)/listener.world
+	(cat tests/library.txt) | $(OUT)/kerneltest $(OUT)/listener.world | tee $(OUT)/library.out
+	grep -q " tests in all, 0 wrong" $(OUT)/library.out
