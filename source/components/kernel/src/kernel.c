@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <setjmp.h>
 #include "kernel_module.h"
 #include "riscv_module.h"
@@ -203,6 +204,48 @@ IN_PSRAM static CATCH catches[MAX_CATCHES];
 IN_PSRAM static BINDING bindings[MAX_BINDINGS];
 static uint32_t catchCount = 0,bindingCount = 0;
 
+//
+//      Threads. One runs, and what it has is in the ordinary places. For the others all of that is copied
+//      out here, with the part of the stack that they were using, and goes back to the same addresses.
+//
+#define MAX_THREADS         (32)
+#define THREAD_HOLD         (160 / 4)                                               // A word of the thread : the fixnum 1 (3) if it mustn't be changed for another
+#define HOLDING             (3)
+typedef struct {
+    bool isUsed,isAsleep,isForever;
+    uint32_t wake;                                                                  // When, if it is asleep
+    uint32_t x[32],pc,values[16],hold,limit;
+    uint32_t *stack,stackWords,stackRoom;
+    CATCH *catches;
+    uint32_t catchCount,catchRoom;
+    BINDING *bindings;
+    uint32_t bindingCount,bindingRoom;
+} THREAD;
+IN_PSRAM static THREAD threads[MAX_THREADS];
+static int thisThread = 0;
+
+/**
+ * @brief      Copy what the threads that aren't running can reach
+ */
+static void _ThreadRoots(void) {
+    for (int i = 0;i < MAX_THREADS;i++) {
+        THREAD *t = &threads[i];
+        if (!t->isUsed || i == thisThread) continue;
+        _CopyWords(t->x + A0,4);
+        t->x[S0] = _Copy(t->x[S0]);t->x[T0] = _Copy(t->x[T0]);
+        _CopyWords(t->stack,t->stackWords);
+        _CopyWords(t->values,16);
+        for (uint32_t j = 0;j < t->catchCount;j++) {
+            CATCH *k = &t->catches[j];
+            k->tag = _Copy(k->tag);k->s0 = _Copy(k->s0);
+            if (k->isPending) { k->thrown = _Copy(k->thrown);_CopyWords(k->values,4); }
+        }
+        for (uint32_t j = 0;j < t->bindingCount;j++) {
+            t->bindings[j].symbol = _Copy(t->bindings[j].symbol);t->bindings[j].value = _Copy(t->bindings[j].value);
+        }
+    }
+}
+
 static void _Roots(void) {
     _CopyWords(x + A0,4);
     x[S0] = _Copy(x[S0]);
@@ -217,6 +260,7 @@ static void _Roots(void) {
         bindings[i].symbol = _Copy(bindings[i].symbol);
         bindings[i].value = _Copy(bindings[i].value);
     }
+    _ThreadRoots();
     root = _Copy(root);handler = _Copy(handler);
 }
 
@@ -300,6 +344,7 @@ static void _Name(uint32_t v) {
 static jmp_buf again;                                                               // Back to running compiled code
 static uint32_t expected = 0;                                                       // The type that was wanted, if that was the mistake
 static uint32_t stackLimit;
+static uint32_t limit;                                                              // What it is now, as an error on a full stack is given some more
 
 static uint32_t _MakeString(const char *text) {
     const uint32_t header = (uint32_t)strlen(text) << 8 | T_STRING << 3 | 6,at = _Allocate(_Bytes(header));
@@ -338,9 +383,18 @@ static void _KAllocate(void) {
 }
 
 static void _KArguments(void) { x[S0] = x[T0];_Error("wrong number of arguments,",(x[A7] << 1) | 1); }
+static bool _SwitchToAnother(void);
+
+/**
+ * @brief      sp was below the limit : another thread is to have a turn, or the stack is full
+ */
 static void _KPoll(void) {
-    if (x[SP] >= threadMemory[0]) return;
-    if (threadMemory[0] == stackLimit) threadMemory[0] -= 3072;                     // Some more for dealing with it, until something is thrown
+    threadMemory[0] = limit;
+    if (x[SP] >= limit) {
+        if (threadMemory[THREAD_HOLD] != HOLDING) _SwitchToAnother();
+        return;
+    }
+    if (limit == stackLimit) threadMemory[0] = limit = limit - 3072;                     // Some more for dealing with it, until something is thrown
     _Error("the stack is full",KER_NIL);
 }
 
@@ -370,7 +424,7 @@ static void _Throw(uint32_t tag) {
     while (catches[catchCount - 1].isPending || (catches[catchCount - 1].tag != tag && catches[catchCount - 1].tag != KER_UNBOUND)) catchCount--;
     CATCH *c = &catches[catchCount - 1];
     _Unbind(c->bindings);
-    threadMemory[0] = stackLimit;
+    threadMemory[0] = limit = stackLimit;
     x[SP] = c->sp;x[S0] = c->s0;*pc = c->ra;x[T1] = 1;
     if (c->tag == tag) { catchCount--;return; }
     c->isPending = true;c->thrown = tag;c->count = x[A7];
@@ -681,9 +735,6 @@ static bool _WriteFile(uint32_t name,uint32_t bytes) {
 }
 
 /**
- * @brief      Everything else, which is called as (%service number a b c)
- */
-/**
  * @brief      Give the special variables back their values outside every binding, or the other way round.
  */
 static void _SwapBindings(bool isOut) {
@@ -728,9 +779,137 @@ static int _ReadIn(void) { return getchar(); }
 static void (*writer)(int) = _WriteOut;
 static int (*reader)(void) = _ReadIn;
 static void _Rest(void);
+static void *_MakeRoom(uint32_t size);
 
 void KERSetText(void (*write)(int),int (*read)(void)) { writer = write;reader = read; }
 
+static uint32_t _Now(void);
+
+/**
+ * @brief      Copy some memory out, with more room for it if it needs it
+ */
+static void *_Keep(void *to,uint32_t *room,const void *from,uint32_t count,uint32_t size) {
+    if (count > *room) {
+        free(to);
+        to = _MakeRoom((count + 64) * size);
+        *room = count + 64;
+        if (to == NULL) _Fatal("There is no memory left for a thread");
+    }
+    memcpy(to,from,count * size);
+    return to;
+}
+
+/**
+ * @brief      Take the running thread's things out, or put another's in
+ */
+static void _TakeOut(void) {
+    THREAD *t = &threads[thisThread];
+    memcpy(t->x,x,sizeof(t->x));t->pc = *pc;
+    memcpy(t->values,threadMemory + 4,sizeof(t->values));
+    t->hold = threadMemory[THREAD_HOLD];t->limit = limit;
+    t->stackWords = (stackTop - x[SP]) / 4;
+    t->stack = _Keep(t->stack,&t->stackRoom,_At(x[SP]),t->stackWords,4);
+    t->catches = _Keep(t->catches,&t->catchRoom,catches,catchCount,sizeof(CATCH));t->catchCount = catchCount;
+    _SwapBindings(true);
+    t->bindings = _Keep(t->bindings,&t->bindingRoom,bindings,bindingCount,sizeof(BINDING));t->bindingCount = bindingCount;
+}
+
+static void _PutIn(int n) {
+    const THREAD *t = &threads[n];
+    const uint32_t s3 = x[S3],s4 = x[S4];                                           // The new objects belong to them all
+    memcpy(x,t->x,sizeof(t->x));*pc = t->pc;
+    x[S3] = s3;x[S4] = s4;
+    memcpy(threadMemory + 4,t->values,sizeof(t->values));
+    threadMemory[THREAD_HOLD] = t->hold;threadMemory[0] = limit = t->limit;
+    if (t->stackWords != 0) memcpy(_At(x[SP]),t->stack,t->stackWords * 4);
+    memcpy(catches,t->catches,t->catchCount * sizeof(CATCH));catchCount = t->catchCount;
+    memcpy(bindings,t->bindings,t->bindingCount * sizeof(BINDING));bindingCount = t->bindingCount;
+    _SwapBindings(false);
+    thisThread = n;
+}
+
+static bool _CanRun(const THREAD *t) {
+    return t->isUsed && (!t->isAsleep || (!t->isForever && (int32_t)(_Now() - t->wake) >= 0));
+}
+
+/**
+ * @brief      Go to the next thread that can run, in turn.
+ *
+ * @return     false if there isn't one
+ */
+static bool _SwitchToAnother(void) {
+    for (int i = 1;i < MAX_THREADS;i++) {
+        const int n = (thisThread + i) % MAX_THREADS;
+        if (!_CanRun(&threads[n])) continue;
+        _TakeOut();
+        _PutIn(n);
+        return true;
+    }
+    return false;
+}
+
+/**
+ * @brief      This thread has to wait. It will ask for the same service again when it next runs, and
+ *             meanwhile another does, or nothing.
+ */
+static void _Wait(void) {
+    *pc = threadMemory[THREAD_KERNEL + K_SERVICE];
+    if (!_SwitchToAnother()) _Rest();
+}
+
+/**
+ * @brief      Make a thread, which starts by calling a function that never returns.
+ *
+ * @return     its number, or -1 if there are too many
+ */
+static int _MakeThread(uint32_t function) {
+    if (_TypeOf(function) != T_FUNCTION) _Error("not a function :",function);
+    for (int i = 1;i < MAX_THREADS;i++) {
+        THREAD *t = &threads[i];
+        if (t->isUsed) continue;
+        memcpy(t->x,x,sizeof(t->x));
+        for (int j = 0;j < 4;j++) t->x[A0 + j] = KER_NIL;
+        for (int j = 0;j < 16;j++) t->values[j] = KER_NIL;
+        t->x[SP] = stackTop;t->x[S0] = t->x[T0] = function;t->x[A7] = 0;t->x[RA] = 0;
+        t->pc = *_At(function);
+        t->stackWords = t->catchCount = t->bindingCount = 0;
+        t->hold = 1;t->limit = stackLimit;
+        t->isAsleep = t->isForever = false;t->isUsed = true;
+        return i;
+    }
+    return -1;
+}
+
+/**
+ * @brief      Sleep, for so many milliseconds, or if that is negative until something wakes it.
+ */
+static void _Sleep(int32_t ms) {
+    THREAD *t = &threads[thisThread];
+    if (!t->isAsleep) { t->isAsleep = true;t->isForever = ms < 0;t->wake = _Now() + ms; }
+    else if (_CanRun(t)) { t->isAsleep = false;x[A0] = KER_NIL;return; }
+    _Wait();
+}
+
+/**
+ * @brief      End a thread. If it is the one that is running, another goes on, or waits to.
+ */
+static void _EndThread(int n) {
+    if (n <= 0 || n >= MAX_THREADS || !threads[n].isUsed) return;
+    if (n != thisThread) { threads[n].isUsed = false;return; }
+    threads[n].isAsleep = threads[n].isForever = true;
+    if (_SwitchToAnother()) threads[n].isUsed = false; else _Wait();                // (If all are asleep it asks for this again)
+}
+
+static void _FirstThread(void) {
+    for (int i = 0;i < MAX_THREADS;i++) threads[i].isUsed = threads[i].isAsleep = false;
+    threads[0].isUsed = true;thisThread = 0;
+    threadMemory[THREAD_HOLD] = 1;
+    limit = stackLimit;
+}
+
+/**
+ * @brief      Everything else, which is called as (%service number a b c)
+ */
 static void _KService(void) {
     const uint32_t *a = x + A1;
     switch ((int32_t)x[A0] >> 1) {
@@ -769,15 +948,32 @@ static void _KService(void) {
         case 9:
         {
             const int c = reader();
+            threads[thisThread].isAsleep = false;
             if (c != KER_NOTHING) { x[A0] = (uint32_t)c << 1 | 1;break; }
-            *pc = threadMemory[THREAD_KERNEL + K_SERVICE];                          // Ask again, after a rest
-            _Rest();
+            threads[thisThread].isAsleep = true;threads[thisThread].isForever = false;
+            threads[thisThread].wake = _Now() + 5;
+            _Wait();
             break;
         }
         case 10:                                                                    // Old objects, in K
             x[A0] = ((oldNext - half) / 1024) << 1 | 1;break;
         case 11:
             x[A0] = _SaveWorld() ? 1 : KER_NIL;break;
+        case 12:
+            x[A0] = (uint32_t)_MakeThread(a[0]) << 1 | 1;break;
+        case 13:
+            _Sleep((int32_t)a[0] >> 1);break;
+        case 14:
+            _EndThread((int32_t)a[0] >> 1);break;
+        case 15:
+            x[A0] = thisThread << 1 | 1;break;
+        case 16:                                                                    // Milliseconds, which start again after six days
+            x[A0] = (_Now() & 0x1FFFFFFF) << 1 | 1;break;
+        case 17: {
+            const uint32_t n = a[0] >> 1;
+            if (n < MAX_THREADS) { threads[n].isForever = false;threads[n].wake = _Now(); }
+            break;
+        }
         default:
             _Error("no such service,",x[A0]);
     }
@@ -794,7 +990,7 @@ static void _KApply(void) {
     if ((f & 7) != 4 || _Type(*_At(f - 4)) != T_FUNCTION) _Error("not a function :",f);
     for (uint32_t l = list;l != KER_NIL;l = _At(l)[1]) { if ((l & 7) != 0) _Error("a list ends in",l);count++; }
     const uint32_t extra = (count > 4) ? count - 4 : 0,room = (extra + 3 + 3) & ~3u,old = x[SP];
-    if (old < threadMemory[0] + room * 4 && threadMemory[0] != UINT32_MAX) _Error("the stack is full",KER_NIL);
+    if (old < limit + room * 4) _Error("the stack is full",KER_NIL);
     x[SP] -= room * 4;
     uint32_t *stack = _At(x[SP]);
     for (uint32_t i = 0;i < room;i++) stack[i] = KER_NIL;
@@ -877,12 +1073,19 @@ static uint32_t _FirstRegisters(uint32_t end) {
 
 static RISCV cpu;
 
-static bool isRunning = false,isResting = false;
+static bool isRunning = false,isResting = false,wasResting = false;
 static int ended = 0;
 
 static void _End(int code) { fflush(stdout);ended = code;isRunning = false;longjmp(again,1); }
 static void _Rest(void) { isResting = true; }
 static void _MakeCode(uint32_t from,uint32_t bytes) {}
+static void *_MakeRoom(uint32_t size) { return malloc(size); }
+
+static uint32_t _Now(void) {
+    struct timespec t;
+    timespec_get(&t,TIME_UTC);
+    return (uint32_t)((uint64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000);
+}
 
 bool KERInitialise(void) {
     codeMemory = calloc(1,KER_CODE_SIZE + RV_SPARE);oldMemory = calloc(1,2 * KER_HALF + RV_SPARE);
@@ -903,14 +1106,16 @@ void KERStart(void) {
     for (uint32_t i = 0;i < KERNEL_COUNT;i++) threadMemory[THREAD_KERNEL + i] = 16 + 4 * i; // Not 0, which is the end
     threadMemory[0] = stackLimit = stackBase + 4096;                                // With some to spare
     cpu.pc = _FirstRegisters(0);
+    _FirstThread();
     isRunning = true;
 }
 
-bool KERUpdate(uint64_t limit) {
+bool KERUpdate(uint64_t count) {
+    wasResting = false;
     setjmp(again);
     while (isRunning) {
-        const RVSTOP why = RVRun(&cpu,limit);
-        if (why == RV_LIMIT) return true;
+        const RVSTOP why = RVRun(&cpu,count);
+        if (why == RV_LIMIT) { threadMemory[0] = UINT32_MAX;return true; }          // Another thread's turn
         if (why != RV_KERNEL) {
             printf("The processor stopped (%d) at %08X, address %08X, ra %08X\n",why,cpu.pc,cpu.badAddress,x[RA]);
             _Error("stopped",1);
@@ -921,14 +1126,14 @@ bool KERUpdate(uint64_t limit) {
         cpu.pc = x[RA];
         kernel[n]();
         x[0] = 0;
-        if (isResting) { isResting = false;return true; }
+        if (isResting) { isResting = false;wasResting = true;return true; }
     }
     return false;
 }
 
 int KERRun(void) {
     KERStart();
-    while (KERUpdate(UINT64_MAX)) {}
+    while (KERUpdate(500000)) { if (wasResting) nanosleep(&(struct timespec){ 0,1000000 },NULL); }
     return ended;
 }
 
@@ -948,6 +1153,7 @@ int KERRun(void) {
 #include "freertos/task.h"
 #include "esp_heap_caps.h"
 #include "esp_cache.h"
+#include "esp_timer.h"
 
 #define LINE                (128)
 #define REGISTERS           (512)
@@ -982,6 +1188,8 @@ static volatile bool isRunning = false;
 static int ended = 0;
 
 static void _Rest(void) { vTaskDelay(pdMS_TO_TICKS(5)); }
+static uint32_t _Now(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
+static void *_MakeRoom(uint32_t size) { return heap_caps_malloc(size,MALLOC_CAP_SPIRAM); }
 
 static void _End(int code) {
     fflush(stdout);
@@ -1053,6 +1261,7 @@ static void _LispTask(void *unused) {
     threadMemory[0] = stackLimit = stackBase + KERNEL_STACK + 4096;                 // An interrupt needs some of what is left
     x[32] = stackBase + KERNEL_STACK - 16;                                          // The kernel's sp
     x[0] = _FirstRegisters(0);
+    _FirstThread();
     _KernelEnter(threadMemory,0);
 }
 
@@ -1063,7 +1272,14 @@ void KERStart(void) {
     task = xTaskCreateStaticPinnedToCore(_LispTask,"lisp",KER_STACK_SIZE,NULL,LISP_PRIORITY,(StackType_t *)stackMemory,&memory,LISP_CORE);
 }
 
-bool KERUpdate(uint64_t limit) { return isRunning; }
+/**
+ * @brief      Lisp has a task of its own, so this only gives another of its threads a turn, every 10ms.
+ */
+bool KERUpdate(uint64_t count) {
+    static uint32_t last = 0;
+    if (_Now() - last >= 10) { last = _Now();threadMemory[0] = UINT32_MAX; }
+    return isRunning;
+}
 
 int KERRun(void) {
     waiting = xTaskGetCurrentTaskHandle();

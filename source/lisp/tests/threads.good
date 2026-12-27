@@ -1,0 +1,33 @@
+> *N*
+> WORK
+> *A*
+> *B*
+> 3
+> (1 10 11 1)
+> *L*
+> *T*
+> ADD
+> 10000
+> 
+Error in the thread Bad : 5 isn't a LIST
+NIL
+> T
+> *P*
+> OUTSIDE
+> *H*
+> FILL-IT
+> 10000
+> 0
+> *F*
+> 2
+> #S(THREAD :NAME "Thread" :ID NIL :RESULT NIL :PROBLEM NIL)
+> 1
+> DEEP
+> (100 200 300 400 500 600)
+> (CAUGHT CAUGHT CAUGHT CAUGHT CAUGHT CAUGHT)
+> FOR-EVER
+> 
+Error in the thread Deep : the stack is full, in FOR-EVER
+NIL
+> 3
+> 

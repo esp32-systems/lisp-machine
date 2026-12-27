@@ -38,6 +38,35 @@ Error : there is no such file "/lispm/nothing"
 
 Strings are 8 bit, so a file of any kind can be read into one, up to 3.75MB. `(char-code (char s i))` is a byte of it.
 
+## Threads
+
+Several things can go on at once. They take turns of about 10ms.
+
+| Function | |
+| --- | --- |
+| `(start-thread f :name "...")` | Start a function in a thread of its own |
+| `(join-thread x)` | Wait for it to end, and return what the function did |
+| `(sleep seconds)`, `(thread-yield)`, `(wait-until f)` | Wait |
+| `(all-threads)`, `(current-thread)`, `(thread-alive-p x)`, `(destroy-thread x)` | |
+| `(make-lock :name "...")`, `(with-lock lock ...)` | One thread at a time |
+| `(without-interrupts ...)` | Something short that no other thread may see half done |
+| `(milliseconds)`, `(time form)` | |
+
+```lisp
+> (defvar *thread* (start-thread (lambda () (loop for i from 1 to 1000 sum i)) :name "Sum"))
+*THREAD*
+> (join-thread *thread*)
+500500
+> (defvar *lock* (make-lock))
+*LOCK*
+> (with-lock *lock* (+ 1 2))
+3
+```
+
+A thread has its own bindings of special variables, so what `let` does to one isn't seen by the others. An error ends only its own thread. The hash tables can be shared. Anything else that two threads change needs a lock. A saved world has only the listener's thread in it.
+
+**A loop's variable is shared by functions made in the loop**, so give each thread its own : `(let ((i i)) (start-thread (lambda () ... i ...)))`.
+
 ## From the PC
 
 `source/scripts/control.py` works the machine from outside, over the board's USB-C cable, or with `-r` the PC version that was started with `-control`.
@@ -76,5 +105,9 @@ Lisp reaches C through **`%service`**, which has a number and three arguments. `
 | 8 | Say which function errors go to |
 | 10 | How big the old objects are, in K |
 | 11 | Save the world |
+| 12, 14 | Make a thread, end one |
+| 13, 17 | Sleep, wake one |
+| 15 | Which thread this is |
+| 16 | Milliseconds |
 
 **`%service` checks very little.** A wrong argument can stop the machine, which the functions around it don't allow. Names that start with `%` are the system's own, and may change.

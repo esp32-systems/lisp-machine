@@ -20,7 +20,9 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `>= a &rest l` | Is each no less than the next ? |
 | `abs n` | A number without its sign. |
 | `acons k v l` | Put a pair on the front of a list of pairs, for assoc. |
+| `acquire-lock x` | Wait for a lock, and take it. |
 | `adjoin x l &key (test #'eql)` | Put something on the front of a list if it isn't in it. |
+| `all-threads` | Every thread that hasn't ended, in a new list. |
 | `alpha-char-p c` | Is it a letter, from A to Z ? |
 | `alphanumericp c` | Is it a letter or a decimal digit ? |
 | `append &rest lists` | Join lists together. All but the last are copied. **Returns** one list with all their elements. |
@@ -66,7 +68,9 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `copy-tree x` | Copy a list, and the lists in it. |
 | `count item s &key (test #'eql) (key #'identity)` | How many times something is in a sequence. |
 | `count-if f s &key (key #'identity)` | How many elements something is true of. |
+| `current-thread` | The thread that is running. |
 | `delete item s &key (test #'eql) (key #'identity)` | The same as remove here. In Common Lisp it may spoil the sequence, so use only what it returns. |
+| `destroy-thread x` | End a thread. Its unwind-protects aren't run. |
 | `digit-char-p c &optional (base 10)` | Is it a digit ? **Returns** what it is worth, or NIL. |
 | `do-package* f package` | Call a function with each of a package's own symbols. |
 | `elt s i` | One element of any sequence. setf can change it. |
@@ -109,6 +113,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `intern name &optional (package *package*)` | Find the symbol with a name, or make it. |
 | `intersection a b &key (test #'eql)` | What is in both lists. |
 | `isqrt n` | The whole part of a square root, by Newton's method. |
+| `join-thread x` | Wait for a thread to end. **Returns** what its function returned. |
 | `keywordp s` | Is it a keyword, such as :test ? |
 | `last l` | The last cons of a list, not the last element. (car (last l)) is that. |
 | `lcm a b` | The smallest whole number that both divide. |
@@ -144,6 +149,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `max a &rest more` | The largest of some numbers. |
 | `member x l &key (test #'eql)` | Look for something in a list. **Returns** the rest of the list, starting with x, or NIL. |
 | `member-if f l` | Look for the first element for which something is true. **Returns** the rest of the list, starting with it, or NIL. |
+| `milliseconds` | Milliseconds since some time. They start again after six days. |
 | `min a &rest more` | The smallest of some numbers. |
 | `minusp n` | Is it less than 0 ? |
 | `mod a b` | What is left over from floor, which has the sign of b. |
@@ -173,6 +179,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `read-from-string s` | Read the first form in a string. It isn't run. |
 | `read-line` | Wait for a line to be typed. **Returns** the line, without its end. |
 | `reduce f s &key (initial-value nil given) (key #'identity) from-end` | Combine all the elements into one, two at a time : (reduce #'+ '(1 2 3)) is (+ (+ 1 2) 3). |
+| `release-lock x` | Give a lock up. |
 | `rem a b` | What is left over from truncate, which has the sign of a. |
 | `remhash k h` | Take something out of a hash table. **Returns** T if it was there. |
 | `remove item s &key (test #'eql) (key #'identity)` | A sequence without one thing, however often it is there. |
@@ -192,6 +199,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `shadow names &optional (package *package*)` | Give a package symbols of its own, in place of those of the same name in the packages that it uses. **Returns** T. |
 | `signal c` | Offer a condition to the handlers, the newest first. One from handler-case doesn't come back. While a function runs, only the handlers older than it are there. **Returns** NIL, if nothing took it. |
 | `signum n` | Its sign : 1, 0 or -1. |
+| `sleep seconds` | Wait. |
 | `slot-boundp x name` | Has a slot got a value ? |
 | `slot-makunbound x name` | Take a slot's value away. **Returns** the instance. |
 | `slot-value x name` | Read a slot of an instance. setf can change it. |
@@ -199,6 +207,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `sort s before &key (key #'identity)` | Put a sequence in order, by merging, so equal things stay in the order that they were in. **Returns** the sequence in order. |
 | `special-variable-p s` | Has defvar or something like it made this a special variable ? |
 | `stable-sort s before &key (key #'identity)` | The same as sort, which is stable here. |
+| `start-thread f &key (name "Thread")` | Start a function in a thread of its own. An error in it is reported, and ends only that thread. **Returns** the thread. |
 | `string x` | Make something a string. |
 | `string-downcase s` | A copy of a string in small letters. |
 | `string-equal a b` | Are two strings the same but for capitals ? |
@@ -220,6 +229,8 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `symbolp x` | Is it a symbol ? NIL is one. |
 | `terpri` | Start a new line. **Returns** NIL. |
 | `third x` | The third element of a list, or NIL if there isn't one. |
+| `thread-alive-p x` | Has a thread not ended ? |
+| `thread-yield` | Let the other threads have a turn. |
 | `throw tag value` | Leave everything up to the catch with the same tag. |
 | `truncate a &optional (b 1)` | Divide whole numbers, and drop the fraction, so that it rounds towards 0. **Returns** how many times it goes, and what is left over. |
 | `type-of x` | What type something is. **Returns** a symbol, which is its name for a structure. |
@@ -231,6 +242,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `values-list l` | Return the elements of a list as several values, up to four. |
 | `vector &rest l` | Make a vector from its elements. |
 | `vectorp x` | Is it a vector ? Here a string isn't, as it is in Common Lisp. |
+| `wait-until f` | Wait until something is true. |
 | `write-file name text` | Write a whole file, in place of any that was there. Ours, not Common Lisp's. **Returns** the name. |
 | `write-line s` | Print a string, and then start a new line. **Returns** the string. |
 | `write-string s` | Print a string as it is. **Returns** the string. |
@@ -283,13 +295,16 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `pushnew x place` | The same, if it isn't in the list already. **Returns** the list. |
 | `return &optional value` | Leave the nearest block called NIL, which every loop has round it. |
 | `setf &rest pairs` | Change places : (setf (car x) 5). A place is a variable, or something that defsetf or defstruct has said how to change, or a macro that becomes one. **Returns** the last value. |
+| `time form` | Say how long something takes. **Returns** its value. |
 | `typecase x &rest clauses` | Choose by what type something is. **Returns** the value of the clause's last form, or NIL if none matches. |
 | `unless test &rest body` | Do the body if the test is false. **Returns** the value of the last form, or NIL if the test is true. |
 | `when test &rest body` | Do the body if the test is true. **Returns** the value of the last form, or NIL if the test is false. |
 | `while test &rest body` | Repeat while the test is true. Ours, not Common Lisp's. The compiler only knows %while, which has no block for return to leave. **Returns** NIL, unless return is used. |
 | `with-accessors slots x &rest body` | Use accessors as if they were variables. |
+| `with-lock lock &rest body` | Do something while no other thread has a lock. |
 | `with-output-to-string ignored &rest body` | Collect what is printed. **Returns** a string. |
 | `with-slots slots x &rest body` | Use slots as if they were variables. |
+| `without-interrupts &rest body` | Keep other threads from running while the body does. It should be short. |
 
 ## Variables
 
@@ -318,6 +333,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*seed*` | Where random has got to. Set it to have the same numbers again. |
 | `*syntax*` | Names that have neither a function nor a value, but which macros and the compiler look for in what is typed. |
 | `*text*` | What is being read. |
+| `*threads*` | Every thread that hasn't ended, the newest first. The first is made when it is wanted. |
 | `*world-file*` | Where the machine starts from, and save-world saves to. |
 | `*write-structure*` | The function that prints a structure, which objects.lisp sets, or NIL. |
 
@@ -331,6 +347,8 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `error` | Every error's type. |
 | `generic` | A generic function. methods are lists of (qualifier specialisers function), and cache is what was worked out for each list of classes, or NIL if a method depends on a particular object. |
 | `kernel-error` | An error that the kernel found, in C. |
+| `lock` | Something that only one thread can have at a time. |
 | `package` | A package. uses is a list of packages, exports the names that others can use, and table its own symbols by name, each in a list of one, as a symbol can be NIL. They are slots 1 to 5. setf doesn't know them while the first world is made. |
 | `simple-error` | What error makes when it is given text. |
+| `thread` | A thread. id is the kernel's number, or NIL when it has ended. result is what its function returned, and problem the condition that ended it, if one did. |
 | `type-error` | Something was of the wrong type. datum is what it was, and expected-type what it should have been. |

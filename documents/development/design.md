@@ -86,6 +86,8 @@ Compiled code calls C by jumping to a small number (`RV_KERNEL_TOP`). On the PC 
 
 The value of a special variable is in its symbol. Binding one saves the old value on the thread's binding stack. When threads change, the bindings of one are taken off and the other's put on.
 
+One thread's stack, catches, bindings and registers are in the ordinary places. When another is to run, they are copied to PSRAM, only as much of the stack as is used, and the other's are put back at the same addresses. So compiled code knows nothing of it, and the stack takes internal RAM only once. The collector looks at the copies too.
+
 Threads change only at safe points : when a function makes its frame, and when a loop goes back. Both compare `sp` with one word in the thread. It is normally the lowest that the stack may go, so this finds a full stack too, and is made huge to interrupt it. That is also how Scroll Lock and the mouse get in.
 
 ## Ways out

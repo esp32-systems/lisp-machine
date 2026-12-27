@@ -16,8 +16,8 @@ COMPILER = $(addprefix compiler/,assembler.lisp analyse.lisp generate.lisp primi
 RUNTIME = base/macros.lisp $(addprefix runtime/,numbers.lisp data.lisp text.lisp structures.lisp)
 EVERYTHING = $(RUNTIME) $(COMPILER) runtime/evaluate.lisp
 
-.PHONY: world objects comments documents test language analyse assembler branches first runtime self listener library
-test: language analyse assembler branches first runtime self listener library documents comments objects
+.PHONY: world threads objects comments documents test language analyse assembler branches first runtime self listener library
+test: language analyse assembler branches first runtime self listener library documents comments objects threads
 
 language:
 	$(LISP) base/macros.lisp tests/base.lisp
@@ -81,10 +81,10 @@ library: $(OUT)/kerneltest $(OUT)/listener.world
 
 # The world that lispm starts with
 world: $(ROOT)/build/lispm.world
-$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/listener.lisp ../bootstrap/lisp.py ../scripts/privatenames.py
+$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/listener.lisp ../bootstrap/lisp.py ../scripts/privatenames.py
 	mkdir -p $(OUT)
 	python3 ../scripts/privatenames.py > $(OUT)/private.lisp
-	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/listener.lisp $(OUT)/private.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
+	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/listener.lisp $(OUT)/private.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
 	$(LISP) base/macros.lisp $(COMPILER) $(OUT)/lispm-make.lisp
 
 # Every example in the documents
@@ -101,3 +101,10 @@ comments:
 objects: $(OUT)/kerneltest $(ROOT)/build/lispm.world
 	$(OUT)/kerneltest $(ROOT)/build/lispm.world < tests/objects.txt | tail -n +3 > $(OUT)/objects.out
 	diff tests/objects.good $(OUT)/objects.out && echo "Objects are right"
+
+# Threads, and some of them again with the collector run at every chance
+threads: $(OUT)/kerneltest $(ROOT)/build/lispm.world
+	$(OUT)/kerneltest $(ROOT)/build/lispm.world < tests/threads.txt | tail -n +3 > $(OUT)/threads.out
+	diff tests/threads.good $(OUT)/threads.out
+	$(OUT)/kerneltest $(ROOT)/build/lispm.world always < tests/threads-short.txt | tail -n +3 > $(OUT)/threads-short.out
+	diff tests/threads-short.good $(OUT)/threads-short.out && echo "Threads are right"

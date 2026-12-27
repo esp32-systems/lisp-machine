@@ -845,10 +845,12 @@
 ;;;     h        the table
 ;;;     Returns  T if it was there
 (defun remhash (k h)
-  (let ((e (%find-entry k h)))
-    (if (null e) nil
+  (let* ((held (%hold 1)) (e (%find-entry k h)))
+    (prog1
+      (if (null e) nil
         (let* ((v (%slot h 3)) (b (%bucket (%hash k h) v)))
-          (%set-slot v b (remove-if (lambda (x) (eq x e)) (%slot v b))) (%set-slot h 2 (- (%slot h 2) 1)) t))))
+          (%set-slot v b (remove-if (lambda (x) (eq x e)) (%slot v b))) (%set-slot h 2 (- (%slot h 2) 1)) t))
+      (%hold held))))
 
 ;;; Empty a hash table.
 ;;;

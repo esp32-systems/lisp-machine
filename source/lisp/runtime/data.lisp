@@ -363,7 +363,9 @@
 ;;;     default  what to return if it isn't there, NIL if not given
 ;;;     Returns  its value, and T if it was there
 (defun gethash (k h &optional default)
-  (let ((e (%find-entry k h))) (if e (values (cdr e) t) (values default nil))))
+  (let* ((held (%hold 1)) (e (%find-entry k h)))
+    (%hold held)
+    (if e (values (cdr e) t) (values default nil))))
 
 ;;; What setf does for gethash. The table grows when it has twice as many entries as buckets.
 ;;;
@@ -372,13 +374,14 @@
 ;;;     value    what to keep
 ;;;     Returns  value
 (defun %puthash (k h value)
-  (let ((e (%find-entry k h)))
+  (let* ((held (%hold 1)) (e (%find-entry k h)))
     (if e (rplacd e value)
         (let ((new (cons (cons k value) nil)))
           (when (> (%slot h 2) (* 2 (%size (%slot h 3)))) (%in-order h (* 4 (%size (%slot h 3)))))
           (%find-entry k h)                             ; in order again, if making those collected
           (let* ((v (%slot h 3)) (b (%bucket (%hash k h) v)))
             (rplacd new (%slot v b)) (%set-slot v b new) (%set-slot h 2 (+ (%slot h 2) 1)))))
+    (%hold held)
     value))
 
 ;;; Keyword arguments : the compiler calls these

@@ -146,6 +146,10 @@
 ;;; How many full collections there have been.
 (define-primitive %full-collections () (emit (lw a0 12 s1)))
 
+;;; (%hold n) : 1 to keep other threads from running, or 0 to let them. It returns what it was, and is only two instructions, so
+;;; the hash tables can afford it.
+(define-primitive %hold (a0) (emit (lw a5 160 s1) (sw a0 160 s1) (addi a0 a5 0)))
+
 ;;; Arithmetic. Both being fixnums is done here, and anything else, or a result that won't fit, is
 ;;; done by a function.
 

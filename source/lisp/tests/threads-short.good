@@ -1,0 +1,46 @@
+> *N*
+> *A*
+> *B*
+> 3
+> 
+Error in the thread One : WORK isn't a FUNCTION
+
+Error in the thread Ten : WORK isn't a FUNCTION
+(NIL NIL 0 1)
+> *L*
+> *T*
+> 
+Error in the thread Thread : ((NIL) ((OR ERROR) NIL)) isn't a FUNCTION
+
+Error in the thread Thread : ((NIL) ((OR ERROR) NIL)) isn't a FUNCTION
+
+Error in the thread Thread : ((NIL) ((OR ERROR) NIL)) isn't a FUNCTION
+
+Error in the thread Thread : ((NIL) ((OR ERROR) NIL)) isn't a FUNCTION
+
+Error in the thread Thread : ((NIL) ((OR ERROR) NIL)) isn't a FUNCTION
+
+Error in the thread Thread : ((NIL) ((OR ERROR) NIL)) isn't a FUNCTION
+
+Error in the thread Thread : ((NIL) ((OR ERROR) NIL)) isn't a FUNCTION
+
+Error in the thread Thread : ((NIL) ((OR ERROR) NIL)) isn't a FUNCTION
+
+Error in the thread Thread : ((NIL) ((OR ERROR) NIL)) isn't a FUNCTION
+
+Error in the thread Thread : ((NIL) ((OR ERROR) NIL)) isn't a FUNCTION
+0
+> 
+Error in the thread Bad : 5 isn't a LIST
+NIL
+> *P*
+> OUTSIDE
+> *F*
+> 2
+> #S(THREAD :NAME "Thread" :ID NIL :RESULT NIL :PROBLEM NIL)
+> 1
+> DEEP
+> (100 200 300 400 500 600)
+> (CAUGHT CAUGHT CAUGHT CAUGHT CAUGHT CAUGHT)
+> 3
+> 

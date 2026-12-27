@@ -28,7 +28,7 @@ The language is a part of Common Lisp. What is here has Common Lisp's names, and
 | Arrays of more than one dimension, and fill pointers | A vector of vectors |
 | `setf` of `(values ...)`, `progv`, `define-compiler-macro` | `multiple-value-setq` |
 | Restarts, and the debugger | `handler-case` |
-| `documentation`, `time`, `disassemble` | |
+| `documentation`, `disassemble` | |
 
 Streams, `documentation` and the debugger are in the plan for version 1.0.
 

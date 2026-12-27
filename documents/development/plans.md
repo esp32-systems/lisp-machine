@@ -70,7 +70,7 @@
 - [ ] Streams, and documentation strings.
 - [x] Packages.
 - [x] A simple CLOS.
-- [ ] Threads on core 0.
+- [x] Threads on core 0.
 - [ ] **Done when** our tests and a chosen part of the ANSI tests pass, also with the collector run at every chance.
 
 ### 6. The listener
