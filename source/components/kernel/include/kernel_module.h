@@ -19,10 +19,11 @@
 
 #define KER_CODE            (0x48C00000u)                                           // NIL, and then all the code. It never moves
 #define KER_CODE_SIZE       (0x00400000u)                                           // 4MB
-#define KER_OLD             (0x49000000u)                                           // Old objects : two halves of 8MB. Cards need it to be a multiple of 16MB
-#define KER_HALF            (0x00800000u)
+#define KER_OLD             (0x49000000u)                                           // Old objects : two halves. Cards need it to be a multiple of 16MB
+#define KER_HALF            (0x007F0000u)                                           // Not quite 8MB, as the board's memory allocator wants a little at the end
 #define KER_NEW_SIZE        (0x00020000u)                                           // New objects : 128K of internal RAM
-#define KER_STACK_SIZE      (0x00010000u)                                           // The thread, then its stack
+#define KER_THREAD_SIZE     (0x00000400u)                                           // What a thread has that isn't its stack
+#define KER_STACK_SIZE      (0x00010000u)                                           // Its stack, of which the kernel uses the bottom
 #define KER_NIL             (KER_CODE)
 #define KER_UNBOUND         (10)
 
@@ -39,5 +40,6 @@ typedef struct {                                                                
 
 bool KERInitialise(void);                                                           // Get the memory
 bool KERLoadWorld(const char *name);                                                // false if it isn't one
+bool KERLoadWorldFrom(const void *world,uint32_t size);                             // The same, from memory
 int KERRun(void);                                                                   // Run it, until it ends. The number that it ended with
 void KERCollectAlways(bool isAlways);                                               // Collect whenever anything is made, to find mistakes

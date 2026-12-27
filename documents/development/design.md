@@ -65,14 +65,14 @@ A Lisp value is 32 bits. The bottom bits say what it is.
 
 ## The kernel
 
-Compiled code calls C by jumping to a small number (`RV_KERNEL_TOP`). On the PC that stops the processor, and `lispm` does it. On the board the address comes from a table in the thread, so both kinds of call are `lw` and `jalr`, and the code is the same.
+Compiled code calls C by jumping to a small number (`RV_KERNEL_TOP`). On the PC that stops the processor, and `lispm` does it. On the board the address comes from a table in the thread, so both kinds of call are `lw` and `jalr`, and the code is the same. There it goes to a few instructions that save the registers and change to the kernel's own stack, which is the bottom of the Lisp task's : the chip stops a task whose `sp` is outside its stack.
 
 ## Memory
 
 | | Where | Size |
 | --- | --- | --- |
 | New objects | Internal RAM | 128K |
-| Old objects, two halves | PSRAM, `$49000000` | 8MB each |
+| Old objects, two halves | PSRAM, `$49000000` | Just under 8MB each |
 | `NIL`, then code, which never moves | PSRAM, `$48C00000` | 4MB |
 | Cards | Internal RAM | 1 byte for each 1K of old objects |
 

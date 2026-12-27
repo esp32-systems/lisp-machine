@@ -29,9 +29,8 @@ static uint32_t *pc;                                                            
 //
 // *******************************************************************************************
 
-#define NEW_BASE            (0x4FF40000u)                                           // Where the PC pretends that they are
-#define THREAD_BASE         (0x4FF80000u)
-#define CARDS_BASE          (0x4FF90000u)
+static uint32_t newBase,threadBase,stackBase,cardsBase;                             // Their addresses. The world's are always the same, but not these
+static uint32_t stackTop;                                                           // Where Lisp's part of the stack started
 
 #define CARD_BITS           (10)
 #define CARDS               ((2 * KER_HALF) >> CARD_BITS)
@@ -40,7 +39,8 @@ static uint32_t *pc;                                                            
 
 typedef enum { T_SYMBOL,T_FUNCTION,T_VECTOR,T_STRING,T_BYTES,T_WORDS,T_BIGNUM,T_FLOAT,T_STRUCTURE,T_ARRAY } TYPE;
 
-static uint32_t *codeMemory,*oldMemory,*newMemory,*threadMemory;
+static uint32_t *codeMemory,*oldMemory,*newMemory,*threadMemory;                    // The same places on this machine
+static uint32_t *stackMemory;
 static uint8_t *cards;
 static uint16_t starts[CARDS];                                                      // The first object that starts in each card, as an offset
 static uint32_t half;                                                               // Address of the half of the old objects in use
@@ -49,20 +49,27 @@ static uint32_t codeEnd;
 static uint32_t root;
 static bool isAlways = false;
 
-static inline bool _IsNew(uint32_t a) { return a - NEW_BASE < KER_NEW_SIZE; }
+static inline bool _IsNew(uint32_t a) { return a - newBase < KER_NEW_SIZE; }
 static inline bool _IsOld(uint32_t a) { return a - half < KER_HALF; }
 
 /**
  * @brief      Where an address is on this machine
  */
+#ifdef RUNTIME
 static inline uint32_t *_At(uint32_t a) {
-    if (_IsNew(a)) return newMemory + ((a - NEW_BASE) >> 2);
+    if (_IsNew(a)) return newMemory + ((a - newBase) >> 2);
     if (a - KER_OLD < 2 * KER_HALF) return oldMemory + ((a - KER_OLD) >> 2);
-    if (a - THREAD_BASE < KER_STACK_SIZE) return threadMemory + ((a - THREAD_BASE) >> 2);
+    if (a - stackBase < KER_STACK_SIZE) return stackMemory + ((a - stackBase) >> 2);
+    if (a - threadBase < KER_THREAD_SIZE) return threadMemory + ((a - threadBase) >> 2);
     if (a - KER_CODE < KER_CODE_SIZE) return codeMemory + ((a - KER_CODE) >> 2);
-    printf("The kernel was given a bad address, %08X\n",a);
+    printf("The kernel was given a bad address, %08X\n",(unsigned)a);
     abort();
 }
+#else
+static inline uint32_t *_At(uint32_t a) { return (uint32_t *)a; }
+#endif
+
+static void _End(int code);                                                         // Lisp has finished. It doesn't come back
 
 static inline bool _IsPointer(uint32_t v) { return (v & 3) == 0; }
 static inline bool _IsHeader(uint32_t v) { return (v & 7) == 6; }
@@ -189,7 +196,7 @@ static uint32_t catchCount = 0,bindingCount = 0;
 static void _Roots(void) {
     _CopyWords(x + A0,4);
     x[S0] = _Copy(x[S0]);
-    _CopyWords(_At(x[SP]),(THREAD_BASE + KER_STACK_SIZE - x[SP]) / 4);
+    _CopyWords(_At(x[SP]),(stackTop - x[SP]) / 4);
     _CopyWords(threadMemory + 4,16);                                                // The values after the fourth
     for (uint32_t i = 0;i < catchCount;i++) {
         catches[i].tag = _Copy(catches[i].tag);
@@ -203,7 +210,7 @@ static void _Roots(void) {
     root = _Copy(root);
 }
 
-static void _Fatal(const char *text) { printf("%s\n",text);exit(3); }
+static void _Fatal(const char *text) { printf("%s\n",text);_End(3); }
 
 static void _FullCollection(void) {
     threadMemory[3] += 2;
@@ -215,7 +222,7 @@ static void _FullCollection(void) {
     for (uint32_t scan = half;scan < oldNext;) { const uint32_t to = oldNext;_Scan(scan,to);scan = to; }
     from = 0;
     memset(cards,1,CARDS);
-    x[S3] = NEW_BASE;
+    x[S3] = newBase;
 }
 
 /**
@@ -235,7 +242,7 @@ static void _Collect(void) {
         if (cards[c] == 0) { cards[c] = 1;_ScanCard(c,start); }
     }
     for (uint32_t scan = start;scan < oldNext;) { const uint32_t to = oldNext;_Scan(scan,to);scan = to; }
-    x[S3] = NEW_BASE;
+    x[S3] = newBase;
     memset(newMemory,0xCD,KER_NEW_SIZE);                                            // So that anything missed is noticed
 }
 
@@ -269,9 +276,9 @@ static void _Name(uint32_t v) {
     if ((v & 7) == 4 && _Type(*_At(v - 4)) == T_SYMBOL) {
         const uint32_t name = _At(v)[2];
         printf("%.*s",(int)(*_At(name - 4) >> 8),(const char *)_At(name));
-    } else if (v & 1) printf("%d",(int32_t)v >> 1);
+    } else if (v & 1) printf("%d",(int)((int32_t)v >> 1));
     else if (v == KER_NIL) printf("NIL");
-    else printf("<%08X>",v);
+    else printf("<%08X>",(unsigned)v);
 }
 
 /**
@@ -283,7 +290,7 @@ static void _Error(const char *what,uint32_t v) {
     uint32_t f = ((x[S0] & 7) == 4) ? _At(x[S0])[1] : 1;
     if ((f & 7) == 4 && _Type(*_At(f - 4)) == T_FUNCTION) f = _At(f)[1];            // A closure's is in the function that it was made from
     _Name(f);printf("\n");
-    exit(2);
+    _End(2);
 }
 
 static void _KAllocate(void) {
@@ -613,13 +620,12 @@ static bool _WriteFile(uint32_t name,uint32_t bytes) {
 /**
  * @brief      Everything else, which is called as (%service number a b c)
  */
-static bool isEnded = false;
-
 static void _KService(void) {
     const uint32_t *a = x + A1;
     switch ((int32_t)x[A0] >> 1) {
         case 0:
-            isEnded = true;*pc = 0;return;
+            _End((int32_t)a[0] >> 1);
+            return;
         case 1:
             putchar((int32_t)a[0] >> 1);break;
         case 2: {
@@ -695,9 +701,10 @@ static void (* const kernel[])(void) = {
 
 void KERCollectAlways(bool always) { isAlways = always; }
 
-bool KERLoadWorld(const char *name) {
+static void _MakeCode(void);
+
+static bool _LoadWorld(FILE *f) {
     KERWORLD w;
-    FILE *f = fopen(name,"rb");
     if (f == NULL) return false;
     bool isOkay = fread(&w,sizeof(w),1,f) == 1 && memcmp(w.name,KER_NAME,8) == 0 && w.version == KER_VERSION &&
                   w.codeSize <= KER_CODE_SIZE && w.oldSize <= KER_HALF;
@@ -708,36 +715,56 @@ bool KERLoadWorld(const char *name) {
     memset(cards,1,CARDS);
     memset(starts,0xFF,sizeof(starts));
     for (uint32_t a = KER_OLD;a < oldNext;) { const uint32_t h = *_At(a);_Started(a);a += _IsHeader(h) ? _Bytes(h) : 8; }
-    uint32_t *start = &threadMemory[1];
-    *start = w.start;
+    threadMemory[1] = w.start;
+    _MakeCode();
     return true;
+}
+
+bool KERLoadWorld(const char *name) { return _LoadWorld(fopen(name,"rb")); }
+bool KERLoadWorldFrom(const void *world,uint32_t size) { return _LoadWorld(fmemopen((void *)world,size,"rb")); }
+
+/**
+ * @brief      The registers as Lisp expects them, before its first instruction
+ */
+static uint32_t _FirstRegisters(uint32_t end) {
+    const uint32_t start = threadMemory[1];
+    threadMemory[2] = threadMemory[3] = 1;
+    for (int i = A0;i < A0 + 4;i++) x[i] = KER_NIL;
+    for (int i = 0;i < 16;i++) threadMemory[4 + i] = KER_NIL;
+    x[SP] = stackTop;x[S1] = threadBase;x[S2] = KER_NIL;
+    x[S3] = newBase;x[S4] = newBase + (isAlways ? 0 : KER_NEW_SIZE);x[S5] = cardsBase;
+    x[T0] = x[S0] = start;x[A7] = 0;x[RA] = end;
+    return *_At(start);
 }
 
 #ifdef RUNTIME
 
+// ---------------------------------------- The PC ----------------------------------------
+
 static RISCV cpu;
+
+static void _End(int code) { fflush(stdout);exit(code); }
+static void _MakeCode(void) {}
 
 bool KERInitialise(void) {
     codeMemory = calloc(1,KER_CODE_SIZE + RV_SPARE);oldMemory = calloc(1,2 * KER_HALF + RV_SPARE);
-    newMemory = calloc(1,KER_NEW_SIZE + RV_SPARE);threadMemory = calloc(1,KER_STACK_SIZE + CARDS + RV_SPARE);
+    newMemory = calloc(1,KER_NEW_SIZE + RV_SPARE);threadMemory = calloc(1,KER_THREAD_SIZE + KER_STACK_SIZE + CARDS + RV_SPARE);
     if (codeMemory == NULL || oldMemory == NULL || newMemory == NULL || threadMemory == NULL) return false;
-    cards = (uint8_t *)threadMemory + KER_STACK_SIZE;
-    return RVAddMemory(KER_CODE,KER_CODE_SIZE,codeMemory) && RVAddMemory(NEW_BASE,KER_NEW_SIZE,newMemory) &&
-           RVAddMemory(THREAD_BASE,KER_STACK_SIZE + CARDS,threadMemory) && RVAddMemory(KER_OLD,2 * KER_HALF,oldMemory);
+    stackMemory = threadMemory + KER_THREAD_SIZE / 4;
+    cards = (uint8_t *)stackMemory + KER_STACK_SIZE;
+    newBase = 0x4FF40000;threadBase = 0x4FF80000;                                   // Somewhere like the board's
+    stackBase = threadBase + KER_THREAD_SIZE;stackTop = cardsBase = stackBase + KER_STACK_SIZE;
+    return RVAddMemory(KER_CODE,KER_CODE_SIZE,codeMemory) && RVAddMemory(newBase,KER_NEW_SIZE,newMemory) &&
+           RVAddMemory(threadBase,KER_THREAD_SIZE + KER_STACK_SIZE + CARDS,threadMemory) &&
+           RVAddMemory(KER_OLD,2 * KER_HALF,oldMemory);
 }
 
 int KERRun(void) {
     RVReset(&cpu);
     x = cpu.x;pc = &cpu.pc;
-    const uint32_t start = threadMemory[1];
-    threadMemory[2] = threadMemory[3] = 1;
-    for (int i = A0;i < A0 + 4;i++) x[i] = KER_NIL;
-    for (int i = 0;i < 16;i++) threadMemory[4 + i] = KER_NIL;
     for (uint32_t i = 0;i < KERNEL_COUNT;i++) threadMemory[THREAD_KERNEL + i] = 16 + 4 * i; // Not 0, which is the end
-    threadMemory[0] = THREAD_BASE + 1024 + 2048;                                    // The stack's limit, with some to spare
-    x[SP] = THREAD_BASE + KER_STACK_SIZE;x[S1] = THREAD_BASE;x[S2] = KER_NIL;
-    x[S3] = NEW_BASE;x[S4] = NEW_BASE + (isAlways ? 0 : KER_NEW_SIZE);x[S5] = CARDS_BASE;
-    x[T0] = x[S0] = start;x[A7] = 0;x[RA] = 0;cpu.pc = *_At(start);
+    threadMemory[0] = stackBase + 2048;                                             // The stack's limit, with some to spare
+    cpu.pc = _FirstRegisters(0);
     while (true) {
         const RVSTOP why = RVRun(&cpu,UINT64_MAX);
         if (why != RV_KERNEL) {
@@ -745,12 +772,140 @@ int KERRun(void) {
             _Error("stopped",1);
         }
         const uint32_t n = (cpu.pc - 16) / 4;
-        if (cpu.pc == 0) return isEnded ? (int32_t)x[A1] >> 1 : 0;
+        if (cpu.pc == 0) return 0;
         if (n >= KERNEL_COUNT) _Error("no such kernel call,",n * 2 + 1);
         cpu.pc = x[RA];
         kernel[n]();
         x[0] = 0;
     }
+}
+
+#else
+
+// --------------------------------------- The board ---------------------------------------
+//
+//      Compiled code calls one of _KernelCalls, which puts the registers in the thread (their places are
+//      REGISTERS / 4 on), and calls KERCall() on the kernel's own stack. That is the bottom of the task's
+//      stack, and Lisp's is above it, as the processor stops anything whose sp is outside its task's stack.
+//      Then the registers are taken back, and x0's place says where to go on from.
+//
+//      gp and tp are C's, and Lisp leaves them alone. So interrupts can come at any time.
+//
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_heap_caps.h"
+#include "esp_cache.h"
+
+#define LINE                (128)
+#define REGISTERS           (512)
+#define KERNEL_STACK        (12 * 1024)
+#define LISP_CORE           (0)
+#define LISP_PRIORITY       (1)
+
+extern uint8_t _KernelCalls[];
+void _KernelEnter(uint32_t *thread,uint32_t lispStart);
+
+asm(
+    ".section .iram1,\"ax\"\n"
+    ".option push\n.option norvc\n.balign 4\n"
+    ".global _KernelCalls\n_KernelCalls:\n"
+    ".set n,0\n.rept 32\n li t1,n\n j 1f\n .set n,n+1\n.endr\n"
+    ".option pop\n"
+    "1: sw ra,512+4(s1)\n sw sp,512+8(s1)\n sw t0,512+20(s1)\n sw t2,512+28(s1)\n sw s0,512+32(s1)\n"
+    " sw a0,512+40(s1)\n sw a1,512+44(s1)\n sw a2,512+48(s1)\n sw a3,512+52(s1)\n sw a4,512+56(s1)\n"
+    " sw a5,512+60(s1)\n sw a6,512+64(s1)\n sw a7,512+68(s1)\n sw s3,512+76(s1)\n"
+    " lw sp,512+128(s1)\n mv a0,t1\n call KERCall\n"
+    "2: lw t3,512(s1)\n lw ra,512+4(s1)\n lw sp,512+8(s1)\n lw t0,512+20(s1)\n lw t1,512+24(s1)\n lw t2,512+28(s1)\n"
+    " lw s0,512+32(s1)\n lw a0,512+40(s1)\n lw a1,512+44(s1)\n lw a2,512+48(s1)\n lw a3,512+52(s1)\n lw a4,512+56(s1)\n"
+    " lw a5,512+60(s1)\n lw a6,512+64(s1)\n lw a7,512+68(s1)\n lw s3,512+76(s1)\n"
+    " jr t3\n"
+    ".global _KernelEnter\n_KernelEnter:\n"
+    " mv s1,a0\n lw s2,512+72(s1)\n lw s4,512+80(s1)\n lw s5,512+84(s1)\n j 2b\n"
+    ".text\n"
+);
+
+static TaskHandle_t waiting = NULL;
+static int ended = 0;
+
+static void _End(int code) {
+    fflush(stdout);
+    ended = code;
+    xTaskNotifyGive(waiting);
+    while (true) vTaskSuspend(NULL);                                                // KERRun() deletes it
+}
+
+void KERCall(uint32_t n) {
+    *pc = x[RA];
+    if (n >= KERNEL_COUNT) _Error("no such kernel call,",n * 2 + 1);
+    kernel[n]();
+}
+
+/**
+ * @brief      The code has been written as data. Put it where instructions are fetched from.
+ */
+static void _MakeCode(void) {
+    const size_t size = (codeEnd - KER_CODE + LINE - 1) & ~(LINE - 1);
+    esp_cache_msync((void *)KER_CODE,size,ESP_CACHE_MSYNC_FLAG_DIR_C2M);
+    esp_cache_msync((void *)KER_CODE,size,ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_INST);
+}
+
+/**
+ * @brief      Get a block of PSRAM at one address, by filling up what is before it for a moment.
+ */
+static bool _GetAt(uint32_t address,size_t size) {
+    void *fill[16];
+    int n = 0;
+    void *p = NULL;
+    while (n < 16) {
+        p = heap_caps_aligned_alloc(LINE,size,MALLOC_CAP_SPIRAM);
+        if (p == NULL || (uint32_t)p >= address) break;
+        const uint32_t from = (uint32_t)p;
+        heap_caps_free(p);
+        fill[n] = heap_caps_malloc(address - from - 256,MALLOC_CAP_SPIRAM);         // (Each has a few bytes before it)
+        p = NULL;
+        if (fill[n] == NULL) break;
+        n++;
+        p = heap_caps_aligned_alloc(4096,size,MALLOC_CAP_SPIRAM);
+        break;
+    }
+    while (n > 0) heap_caps_free(fill[--n]);
+    if ((uint32_t)p == address) return true;
+    printf("The kernel wanted %08X, and got %p\n",(unsigned)address,p);
+    heap_caps_free(p);
+    return false;
+}
+
+bool KERInitialise(void) {
+    const uint32_t internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    if (!_GetAt(KER_CODE,KER_CODE_SIZE + 2 * KER_HALF)) return false;
+    codeMemory = (uint32_t *)KER_CODE;oldMemory = (uint32_t *)KER_OLD;
+    newMemory = heap_caps_aligned_calloc(LINE,1,KER_NEW_SIZE,internal);
+    threadMemory = heap_caps_aligned_calloc(LINE,1,KER_THREAD_SIZE,internal);
+    stackMemory = heap_caps_aligned_calloc(LINE,1,KER_STACK_SIZE,internal);
+    cards = heap_caps_calloc(1,CARDS,internal);
+    if (newMemory == NULL || threadMemory == NULL || stackMemory == NULL || cards == NULL) return false;
+    newBase = (uint32_t)newMemory;threadBase = (uint32_t)threadMemory;stackBase = (uint32_t)stackMemory;cardsBase = (uint32_t)cards;
+    return true;
+}
+
+static void _LispTask(void *unused) {
+    x = threadMemory + REGISTERS / 4;pc = x;
+    stackTop = ((uint32_t)__builtin_frame_address(0) - 256) & ~15u;                 // Below this function's
+    for (uint32_t i = 0;i < KERNEL_COUNT;i++) threadMemory[THREAD_KERNEL + i] = (uint32_t)_KernelCalls + 8 * i;
+    threadMemory[0] = stackBase + KERNEL_STACK + 1024;                              // An interrupt needs some of what is left
+    x[32] = stackBase + KERNEL_STACK - 16;                                          // The kernel's sp
+    x[0] = _FirstRegisters(0);
+    _KernelEnter(threadMemory,0);
+}
+
+int KERRun(void) {
+    static StaticTask_t task;
+    waiting = xTaskGetCurrentTaskHandle();
+    TaskHandle_t t = xTaskCreateStaticPinnedToCore(_LispTask,"lisp",KER_STACK_SIZE,NULL,LISP_PRIORITY,(StackType_t *)stackMemory,&task,LISP_CORE);
+    ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
+    vTaskDelete(t);
+    return ended;
 }
 
 #endif
