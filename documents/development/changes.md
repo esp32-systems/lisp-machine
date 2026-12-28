@@ -1,5 +1,9 @@
 # What changed
 
+## 28th December 2026 : version 1.1
+
+- **Shift-Pause goes to the launcher's menu**, on a board that has the launcher.
+
 ## 1.0
 
 The first version, 28th December 2026. Its owner tried it on the board and passed it. What was done on the way :

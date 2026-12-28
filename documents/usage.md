@@ -59,3 +59,7 @@ F6 shows where the last error was, and Ctrl C stops what is running.
 `control.py -r type '(+ 1 2)\n'` types it for you, on the PC version started with `-control`.
 
 `(save-world)` saves everything as `/lispm/world` on the storage, and the machine starts with that from then on. `-first` starts with the original one. **After a new version is put on the board, the saved world is still the old one**, with the old library. Move `/lispm/world` out of the way with `control.py mv` to get the new one. Keep your own programs in files, which `load` will bring into it. A new file is written before the old one goes, so a power cut doesn't lose both.
+
+## The launcher
+
+On a board with the launcher, which keeps several systems in its flash, **Shift-Pause goes to the launcher's menu**. The machine is stopped at once, as when the board is reset. Without the launcher it does nothing.
