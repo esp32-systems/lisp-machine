@@ -66,6 +66,7 @@ bool STGMount(void) {
 
     sdmmc_host_t host = SDMMC_HOST_DEFAULT();
     host.max_freq_khz = SD_FREQUENCY_KHZ;
+    host.dma_aligned_buffer = heap_caps_aligned_alloc(128,8192,MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL); // Its own, as there may be none later
     sd_pwr_ctrl_handle_t ldo = NULL;                                                // The card's I/O power.
     sd_pwr_ctrl_ldo_config_t ldoConfig = { .ldo_chan_id = SD_LDO_CHANNEL };
     esp_log_level_set("ldo",ESP_LOG_ERROR);                                         // It is made at 0V, which it warns

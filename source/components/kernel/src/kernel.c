@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 #include <time.h>
 #include <math.h>
 #include <dirent.h>
@@ -768,13 +769,13 @@ static bool _SaveWorld(void) {
                    .handler = handler,.collections = threadMemory[2] + threadMemory[3] };
     memcpy(w.name,KER_NAME,8);
     FILE *f = fopen(temporary,"wb");
-    if (f == NULL) return false;
+    if (f == NULL) { fprintf(stderr,"%s can't be made : %s\n",temporary,strerror(errno));return false; }
     _SwapBindings(true);
     bool isOkay = fwrite(&w,sizeof(w),1,f) == 1 && fwrite(codeMemory,1,w.codeSize,f) == w.codeSize &&
                   fwrite(oldMemory,1,w.oldSize,f) == w.oldSize;
     _SwapBindings(false);
     isOkay = fclose(f) == 0 && isOkay;
-    if (!isOkay) { remove(temporary);return false; }
+    if (!isOkay) { fprintf(stderr,"The world can't be written : %s\n",strerror(errno));remove(temporary);return false; }
     remove(name);                                                                   // The card's files can't be renamed over another. KERLoadWorld() knows
     return rename(temporary,name) == 0;
 }
