@@ -35,7 +35,7 @@ typedef enum { SKIP,CLIP,FILL,BLEND,INVERT,COPY,TEXT,LINE,PICTURE } COMMAND;
 #define QUEUE               (1 << 15)                                               // Words
 #define PIXEL               (DSP_BYTES_PER_PIXEL)
 #define MAX_WORDS           (1500)                                                  // The longest command
-#define STRIP_BYTES         (32768)                                                 // The two take 64K of internal RAM
+#define STRIP_BYTES         (16384)                                                 // The two take 32K of internal RAM, of the 78K that is left
 
 static uint32_t *queue = NULL;
 static volatile uint32_t in = 0,out = 0;                                            // Words ever, so in - out is how full it is
@@ -97,6 +97,7 @@ static void _Sync(int bytes,bool isWritten) {
  */
 static void _Open(const BLTRECT *r,bool isNeeded) {
     band = *r;bandStride = _StrideOf(r->w);
+    if (bandStride * r->h > STRIP_BYTES) ERROR("A band is too big");
     strip = (strip == strips[0]) ? strips[1] : strips[0];
     if (!isNeeded) return;
     MOVRect(strip,bandStride,_Frame(r->x,r->y),DSP_STRIDE,r->w * PIXEL,r->h);
@@ -177,7 +178,7 @@ static void _MovePointer(BLTRECT to) {
         const int right = (to.x + to.w > pointer.x + pointer.w) ? to.x + to.w : pointer.x + pointer.w;
         const int bottom = (to.y + to.h > pointer.y + pointer.h) ? to.y + to.h : pointer.y + pointer.h;
         const BLTRECT both = { left,top,right - left,bottom - top };
-        if (both.w <= 96 && both.h <= 96) { _Open(&both,true);pointer = to;_Close();return; }
+        if (_StrideOf(both.w) * both.h <= STRIP_BYTES) { _Open(&both,true);pointer = to;_Close();return; }
     }
     if (pointer.w != 0) { const BLTRECT was = pointer;_Open(&was,true);pointer.w = 0;_Close(); }
     if (to.w != 0) { _Open(&to,true);pointer = to;_Close(); }

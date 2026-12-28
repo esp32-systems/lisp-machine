@@ -50,7 +50,7 @@
 - [x] A test application : hand made RISC-V run from PSRAM and from internal RAM, with calls, allocation, and reads and writes, on one core and then both, with the display on. Fills and copies by the CPU, by DMA and by the pixel hardware.
 - [x] Measured on the board.
 - [x] 1280 x 720 and 1024 x 768 seen on the owner's monitor, in 24 bit. 16 bit can't be done : `hardware.md`.
-- [x] How the internal RAM is divided : 256K is the L2 cache, 128K is for new objects, 64K for the strips being drawn, and the rest is for the system, the stacks and the busiest code.
+- [x] How the internal RAM is divided : 256K is the L2 cache, 128K is for new objects, 32K for the strips being drawn, and the rest is for the system, the stacks and the busiest code.
 
 ### 3. The RISC-V interpreter for the PC
 
