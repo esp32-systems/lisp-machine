@@ -10,12 +10,13 @@
 # *******************************************************************************************
 #
 #       On each push to main, unless only documents changed : the results are at the bottom of the run's page.
-#       There is no release yet : it isn't finished.
+#       A tag such as v1.0 also makes a release of them. documents/development/github.md
 #
 name: build
 on:
   push:
     branches: [main]
+    tags: ["v*"]
     paths-ignore: ["documents/development/**","documents/components/**"]
   workflow_dispatch:
 permissions:
@@ -58,7 +59,7 @@ jobs:
         run: CMAKE_PREFIX_PATH="$HOME/sdl" make -C source/lispm emulator
       - name: Put it together
         run: |
-          mkdir -p out && cp build/lispm LICENSE NOTICE documents/*.md out/
+          mkdir -p out && cp build/lispm build/lispm.world LICENSE NOTICE documents/*.md out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
           patchelf --set-rpath '$ORIGIN' out/lispm
           out/lispm --help
@@ -76,9 +77,23 @@ jobs:
       - name: Build
         run: |
           make -C source/lispm windows
-          cp LICENSE NOTICE documents/*.md build/windows/
+          cp build/lispm.world LICENSE NOTICE documents/*.md build/windows/
       - uses: actions/upload-artifact@v7
         with: { name: lispm-windows, path: build/windows, if-no-files-found: error }
+
+  windows-test:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: lispm-windows, path: lispm }
+      - name: It starts
+        shell: bash
+        run: |
+          cd lispm && ./lispm.exe --help
+          mkdir card && ./lispm.exe -storage card -headless -frames 100 -screenshot out.ppm >log.txt 2>&1 || true
+          cat log.txt && grep "Lisp machine started" log.txt && test -s out.ppm
 
   board:
     runs-on: ubuntu-24.04
@@ -99,3 +114,21 @@ jobs:
           cp source/lispm/build/board/p4/firmware.factory.bin out/lispm-board.bin
       - uses: actions/upload-artifact@v7
         with: { name: lispm-board, path: out, if-no-files-found: error }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, windows-test, board]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+      - name: Release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mv lispm-windows lispm && zip -qr lispm-windows.zip lispm
+          (cd lispm-board && zip -q ../lispm-board.zip *)
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+            --notes "The board : esptool write-flash 0 lispm-board.bin, as install.md says" \
+            lispm-linux/lispm-linux.tar.gz lispm-windows.zip lispm-board.zip lispm-board/*

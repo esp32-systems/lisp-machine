@@ -2,10 +2,11 @@
 
 A new Lisp machine for the Olimex ESP32-P4-PC board, and the PC. It isn't an emulator of an old one : it is a Common Lisp, compiled to the board's own RISC-V, with a window system written in Lisp.
 
-**It is only just begun.** It has a Lisp listener, which compiles what you type. It does the same on the board. There are no windows yet.
+It has a listener, which compiles what you type, an editor, an inspector, files, the internet, sound and settings. A program can be changed while it runs, and the whole machine can be saved as it is.
 
 | | |
 | --- | --- |
+| [Installing it](documents/install.md) | On the board, Linux or Windows |
 | [Using it](documents/usage.md) | Building it, starting it, and its options |
 | [Tutorial](documents/tutorial.md) | From the first thing typed to a program of your own |
 | [The language](documents/language.md) | Every function, macro and variable |

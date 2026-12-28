@@ -2,14 +2,14 @@
 
 For whoever picks this up. Read it first, then `plans.md`.
 
-**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. It has windows, an editor, an inspector, the internet, sound, settings and UEXT. Phase 8 of `plans.md` is done. Next is the first release.** The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. The object layout and the registers are decided (`design.md`). Phase 4 is done : the compiler (`source/lisp/compiler`), first run by the bootstrap's Lisp (`source/bootstrap/lisp.py`), compiles itself to the same bytes, on the PC. The runtime it needs is in `source/lisp/runtime` and `source/components/kernel`. A running world compiles what it is given (`runtime/evaluate.lisp`), and catches errors, including the kernel's (`runtime/structures.lisp`). `lispm` starts a world (`build/lispm.world`, made by its Makefile) with a listener on a plain text screen (`source/lispm/console.c`). It runs on the board too, and `(save-world)` keeps everything on the card. The documents for users are written, and `make -C source/lisp documents` runs their examples.
+**A Lisp machine of our own, for the Olimex ESP32-P4-PC and the PC. It has windows, an editor, an inspector, the internet, sound, settings and UEXT. Its owner has tried it on the board and passed it. Version 1.0 is the first release.** The board's speed is measured (`hardware.md`), and the design follows from that. The PC's RISC-V processor passes the published tests. The object layout and the registers are decided (`design.md`). Phase 4 is done : the compiler (`source/lisp/compiler`), first run by the bootstrap's Lisp (`source/bootstrap/lisp.py`), compiles itself to the same bytes, on the PC. The runtime it needs is in `source/lisp/runtime` and `source/components/kernel`. A running world compiles what it is given (`runtime/evaluate.lisp`), and catches errors, including the kernel's (`runtime/structures.lisp`). `lispm` starts a world (`build/lispm.world`, made by its Makefile) with a listener on a plain text screen (`source/lispm/console.c`). It runs on the board too, and `(save-world)` keeps everything on the card. The documents for users are written, and `make -C source/lisp documents` runs their examples.
 
 ## The rules
 
 - `/aux/systems/common/reference.md` is how everything is done here.
 - **Nothing comes from the CADR project**, neither code nor design (the owner).
 - **The board is shared.** The owner has said that it may be used, by agreement with the other sessions. `/aux/systems/board.md` has whose turn it is. Never upload over somebody.
-- It isn't on GitHub yet. It goes to `esp32-systems/lisp-machine`, private, after the audit.
+- It is at https://github.com/esp32-systems/lisp-machine : `github.md`. **On a PC the program needs `lispm.world` next to it**, so every download has to have it.
 
 ## Things that would catch you out
 

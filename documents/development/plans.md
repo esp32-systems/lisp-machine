@@ -107,7 +107,7 @@ The system is new, so there is nowhere else to look it up. Every example in thes
 
 ### 9. Finishing
 
-- [ ] Speed, the documents, the audit, GitHub, and a release.
+- [x] Speed, the documents, the audit, GitHub, and a release.
 
 ## Not in version 1.0
 

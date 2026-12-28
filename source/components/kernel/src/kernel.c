@@ -21,6 +21,7 @@
 #include <math.h>
 #include <dirent.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <setjmp.h>
 #include "common_module.h"
 #include "kernel_module.h"
@@ -783,6 +784,14 @@ static uint32_t _FileSize(uint32_t name) {
     return S_ISDIR(s.st_mode) ? 0xFFFFFFFF : (uint32_t)s.st_size << 1 | 1;
 }
 
+static bool _MakeFolder(const char *name) {
+    #ifdef _WIN32
+    return mkdir(name) == 0;                                                        // Windows (MinGW) has no permissions argument.
+    #else
+    return mkdir(name,0777) == 0;
+    #endif
+}
+
 static bool _RenameFile(uint32_t from,uint32_t to) {
     char name[512];
     snprintf(name,sizeof(name),"%s",_FileName(from));
@@ -1137,7 +1146,7 @@ static void _KService(void) {
         case 20:
             x[A0] = _RenameFile(a[0],a[1]) ? 1 : KER_NIL;break;
         case 21:
-            x[A0] = (mkdir(_FileName(a[0]),0777) == 0) ? 1 : KER_NIL;break;
+            x[A0] = _MakeFolder(_FileName(a[0])) ? 1 : KER_NIL;break;
         case 22:
             x[A0] = _ReadFolder(a[0]);break;
         case 23:
@@ -1204,13 +1213,23 @@ static void (* const kernel[])(void) = {
 
 void KERCollectAlways(bool always) { isAlways = always; }
 
-static bool _LoadWorld(FILE *f) {
+typedef struct { FILE *f;const uint8_t *at;uint32_t left; } SOURCE;                  // A file, or if that is NULL what is in memory
+
+static bool _Read(SOURCE *s,void *to,uint32_t size) {
+    if (s->f != NULL) return fread(to,1,size,s->f) == size;
+    if (size > s->left) return false;
+    memcpy(to,s->at,size);
+    s->at += size;s->left -= size;
+    return true;
+}
+
+static bool _LoadWorld(SOURCE s) {
     KERWORLD w;
-    if (f == NULL) return false;
-    bool isOkay = fread(&w,sizeof(w),1,f) == 1 && memcmp(w.name,KER_NAME,8) == 0 && w.version == KER_VERSION &&
+    if (s.f == NULL && s.at == NULL) return false;
+    bool isOkay = _Read(&s,&w,sizeof(w)) && memcmp(w.name,KER_NAME,8) == 0 && w.version == KER_VERSION &&
                   w.codeSize <= KER_CODE_SIZE && w.oldSize <= KER_HALF;
-    isOkay = isOkay && fread(codeMemory,1,w.codeSize,f) == w.codeSize && fread(oldMemory,1,w.oldSize,f) == w.oldSize;
-    fclose(f);
+    isOkay = isOkay && _Read(&s,codeMemory,w.codeSize) && _Read(&s,oldMemory,w.oldSize);
+    if (s.f != NULL) fclose(s.f);
     if (!isOkay) return false;
     codeEnd = KER_CODE + w.codeSize;half = KER_OLD;oldNext = KER_OLD + w.oldSize;root = w.root;
     firstCollections = w.collections + 2;
@@ -1229,9 +1248,9 @@ static bool _LoadWorld(FILE *f) {
 bool KERLoadWorld(const char *name) {
     char temporary[520];
     snprintf(temporary,sizeof(temporary),"%s.new",name);
-    return _LoadWorld(fopen(name,"rb")) || _LoadWorld(fopen(temporary,"rb"));
+    return _LoadWorld((SOURCE) { .f = fopen(name,"rb") }) || _LoadWorld((SOURCE) { .f = fopen(temporary,"rb") });
 }
-bool KERLoadWorldFrom(const void *world,uint32_t size) { return _LoadWorld(fmemopen((void *)world,size,"rb")); }
+bool KERLoadWorldFrom(const void *world,uint32_t size) { return _LoadWorld((SOURCE) { .at = world,.left = size }); }
 
 /**
  * @brief      The registers as Lisp expects them, before its first instruction
@@ -1262,9 +1281,9 @@ static void _MakeCode(uint32_t from,uint32_t bytes) {}
 static void *_MakeRoom(uint32_t size) { return malloc(size); }
 
 static uint32_t _Now(void) {
-    struct timespec t;
-    timespec_get(&t,TIME_UTC);
-    return (uint32_t)((uint64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000);
+    struct timeval t;
+    gettimeofday(&t,NULL);
+    return (uint32_t)((uint64_t)t.tv_sec * 1000 + t.tv_usec / 1000);
 }
 
 bool KERInitialise(void) {

@@ -1,6 +1,8 @@
 # What changed
 
-## Since the beginning
+## 1.0
+
+The first version, 28th December 2026. Its owner tried it on the board and passed it. What was done on the way :
 
 - 27th December 2026 : the framework, and a display of any size. It is 24 bit.
 - 27th December 2026 : a RISC-V processor in software, for the PC.
@@ -22,3 +24,4 @@
 - 28th December 2026 : sound : a synthesiser of 16 voices, tunes, waves and recordings.
 - 28th December 2026 : settings, with a UK keyboard, and UEXT : serial, I2C, SPI and pins.
 - 28th December 2026 : `control.py` is the common one, and types characters, not keys, so it is quick, and right for any keyboard. That showed that one event in 21 was lost when many came together. It was put right.
+- 28th December 2026 : it compiles for Windows, and the downloads have the first world with them.
