@@ -37,7 +37,7 @@ for name in documents:
     marks = [ '(cl:progn (cl:princ "@@{0}@@") cl:*)'.format(i) for i in range(len(typed) + 1) ]        # So that each answer can be found, and * stays
     text = "".join(m + "\n" + t + "\n" for m,t in zip(marks,typed)) + marks[-1] + "\n(%service 0 0 nil nil)\n"
     with tempfile.TemporaryDirectory() as storage:                                  # Its own SD card
-        os.mkdir(os.path.join(storage,"lispm"))
+        os.mkdir(os.path.join(storage,"lisp-machine"))
         output = subprocess.run([program,world],env = dict(os.environ,STORAGE = storage),input = text.encode(),stdout = subprocess.PIPE,timeout = 60).stdout.decode("latin-1")
     for i in range(len(typed)):
         start,end = "@@{0}@@".format(i),"@@{0}@@".format(i + 1)

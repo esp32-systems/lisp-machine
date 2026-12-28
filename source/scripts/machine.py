@@ -23,7 +23,7 @@ ROMS = ""
 HAS = "sound network profile type"
 PLAYERS = {}
 TYPING = None                                                                   # It says how much is left
-START_DIRECTORY = "/lispm"
+START_DIRECTORY = "/lisp-machine"
 
 @Command("mouse <across> <down> [buttons]","move the mouse by this many dots, with buttons down (1 left, 2 right)","input",(2,3))
 def MouseCommand(link,storage,words,args):
@@ -48,9 +48,9 @@ def TypeCommand(link,storage,words,args):
 def DisplayCommand(link,storage,words,args):
     print("{0} x {1}".format(*[ int(v,16) for v in link.Command("DISPLAY").split() ]))
 
-@Command("load <local>","send a file of Lisp to /lispm, and load it","files",(1,1))
+@Command("load <local>","send a file of Lisp to /lisp-machine, and load it","files",(1,1))
 def LoadCommand(link,storage,words,args):
-    name = "/lispm/" + os.path.basename(words[0])
+    name = "/lisp-machine/" + os.path.basename(words[0])
     Put(storage,words[0],name)
     TypeText(link,'(load "{0}")\n'.format(name),args.timeout)
 

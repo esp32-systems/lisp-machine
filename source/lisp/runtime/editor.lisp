@@ -458,7 +458,7 @@
           (cons "Undo   Ctrl Z" (lambda () (%undo w t))) nil
           (cons "Find   Ctrl F" (lambda () (ask "Find" (or (editor-search w) "") (lambda (text) (%find-text w text))))))
     (if (editor-file w) (list (cons "Save   Ctrl S" (lambda () (%save-editor w)))) nil)
-    (list (cons "Save as" (lambda () (ask "The file's name" (or (editor-file w) "/lispm/") (lambda (name) (setf (editor-file w) name) (name-window w (%concatenate "Editor : " name)) (%save-editor w))))))))
+    (list (cons "Save as" (lambda () (ask "The file's name" (or (editor-file w) "/lisp-machine/") (lambda (name) (setf (editor-file w) name) (name-window w (%concatenate "Editor : " name)) (%save-editor w))))))))
 
 ;;; Open an editor with some text.
 ;;;

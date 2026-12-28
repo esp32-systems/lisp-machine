@@ -26,7 +26,7 @@ When it has finished, the board restarts and runs the Lisp machine.
 
 If you build it yourself, the file is `source/lispm/build/board/p4/firmware.factory.bin`.
 
-An SD card isn't needed to start it, but your files, your settings and a saved world are kept on one. They go in a folder called `lispm`, which it makes.
+An SD card isn't needed to start it, but your files, your settings and a saved world are kept on one. They go in a folder called `lisp-machine`, which it makes.
 
 ### If it doesn't work
 

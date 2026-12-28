@@ -220,7 +220,7 @@
 ;;;
 ;;;     name     the folder to start with, ending with /
 ;;;     Returns  the window
-(defun show-files (&optional (name "/lispm/"))
+(defun show-files (&optional (name "/lisp-machine/"))
   (let ((w (make-list-window :x 380 :y 80 :width 560 :height 440))) (%show-folder w name) (open-window w)))
 
 ;;; Do something in a thread of its own, that prints to a listener, so that the windows carry on.

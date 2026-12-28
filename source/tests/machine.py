@@ -20,7 +20,7 @@ class Machine:
         self.port,self.number,self.options = port or "tcp:localhost:{0}".format(number),number,options
         self.isBoard,self.program = port is not None,None
         self.tests = self.wrong = 0
-        os.makedirs(self.Path("card/lispm"))
+        os.makedirs(self.Path("card/lisp-machine"))
         self.Start()
 
     def Path(self,name): return os.path.join(self.folder.name,name)
@@ -31,7 +31,7 @@ class Machine:
             command = [ os.path.join(top,"build","lispm"),"-headless","-first","-storage",self.Path("card"),"-control",str(self.number) ] + self.options
             self.program = subprocess.Popen(command,env = environment,stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL)
             time.sleep(2)
-        self.Control("type",'(start-thread (lambda () (loop (when (probe-file "/lispm/ask") (ignore-errors (load "/lispm/ask")) (delete-file "/lispm/ask")) (sleep 0.02))))\\n')
+        self.Control("type",'(start-thread (lambda () (loop (when (probe-file "/lisp-machine/ask") (ignore-errors (load "/lisp-machine/ask")) (delete-file "/lisp-machine/ask")) (sleep 0.02))))\\n')
         time.sleep(0.5)
 
     def Stop(self):
@@ -44,17 +44,17 @@ class Machine:
 
     def Run(self,form):                                                         # Returns when it is done
         with open(self.Path("ask"),"w") as f: f.write(form + "\n")
-        self.Control("put",self.Path("ask"),"/lispm/ask.new")
-        self.Control("mv","/lispm/ask.new","/lispm/ask")
+        self.Control("put",self.Path("ask"),"/lisp-machine/ask.new")
+        self.Control("mv","/lisp-machine/ask.new","/lisp-machine/ask")
         for i in range(100):
-            if "ask" not in self.Control("ls","/lispm").split(): return
+            if "ask" not in self.Control("ls","/lisp-machine").split(): return
             time.sleep(0.05)
 
     def Value(self,form):                                                       # What it gives, as it is printed. An error's words, if there is one
-        self.Run('(let ((v (handler-case {0} (error (c) (report c))))) (with-open-file (s "/lispm/value" :direction :output) (prin1 v s) (terpri s)))'.format(form))
-        try: self.Control("get","/lispm/value",self.Path("got"))
+        self.Run('(let ((v (handler-case {0} (error (c) (report c))))) (with-open-file (s "/lisp-machine/value" :direction :output) (prin1 v s) (terpri s)))'.format(form))
+        try: self.Control("get","/lisp-machine/value",self.Path("got"))
         except subprocess.CalledProcessError: return "(nothing)"
-        self.Control("rm","/lispm/value")
+        self.Control("rm","/lisp-machine/value")
         with open(self.Path("got"),encoding = "latin-1") as f: return f.read().strip()
 
     def Check(self,what,got,right):

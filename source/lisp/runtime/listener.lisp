@@ -60,7 +60,7 @@
       (error (c) (format t "Error : ~a~%" (report c))))))
 
 ;;; Where the machine starts from, and save-world saves to.
-(defvar *world-file* "/lispm/world")
+(defvar *world-file* "/lisp-machine/world")
 
 ;;; Save everything. The machine starts with it from then on. Ours, not Common Lisp's.
 ;;;

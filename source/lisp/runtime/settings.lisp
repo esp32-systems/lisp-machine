@@ -7,7 +7,7 @@
 ;;;
 ;;; *******************************************************************************************
 ;;;
-;;;     They are kept in /lispm/settings, so a new world has them too. main.c reads the display's size from there.
+;;;     They are kept in /lisp-machine/settings, so a new world has them too. main.c reads the display's size from there.
 
 ;;; The settings : names and values.
 (defvar *settings* nil)
@@ -45,7 +45,7 @@
   (let ((l nil) (s *settings*))
     (%while s (unless (eq (car s) name) (setq l (cons (car s) (cons (cadr s) l)))) (setq s (cddr s)))
     (setq *settings* (cons name (cons value l))))
-  (write-file "/lispm/settings" (format nil "~s~%" *settings*))
+  (write-file "/lisp-machine/settings" (format nil "~s~%" *settings*))
   value)
 
 ;;; Do what a setting says.
@@ -80,7 +80,7 @@
 
 ;;; Read the settings, and use them. One that is wrong is left as it was.
 (defun %start-settings ()
-  (setq *settings* (or (ignore-errors (let ((l (read-from-string (read-file "/lispm/settings")))) (if (listp l) l nil))) nil))
+  (setq *settings* (or (ignore-errors (let ((l (read-from-string (read-file "/lisp-machine/settings")))) (if (listp l) l nil))) nil))
   (dolist (name '(:volume :keyboard :colours :zone)) (ignore-errors (%use-setting name (setting name)))))
 
 ;;; Show the choices for a setting. The one that it has is marked.

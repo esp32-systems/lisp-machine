@@ -296,7 +296,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `shadow names &optional (package *package*)` | Give a package symbols of its own, in place of those of the same name in the packages that it uses. **Returns** T. |
 | `shape-window w x y &optional (width (window-width w)) (height (window-height w))` | Move a window, or change its size. It is kept where its title can be reached. |
 | `show-error` | Show the last error, and what was running. Click a function to edit it, or a value to look inside it. **Returns** NIL. |
-| `show-files &optional (name "/lispm/")` | Show the files on the storage. **Returns** the window. |
+| `show-files &optional (name "/lisp-machine/")` | Show the files on the storage. **Returns** the window. |
 | `show-menu items &optional (x *mouse-x*) (y *mouse-y*)` | Show a menu where the mouse is. What it does is done after the menu has gone. |
 | `show-settings` | Show the settings, to be changed. |
 | `signal c` | Offer a condition to the handlers, the newest first. One from handler-case doesn't come back. While a function runs, only the handlers older than it are there. **Returns** NIL, if nothing took it. |
