@@ -43,6 +43,7 @@
 #include "network_module_local.h"
 #ifndef RUNTIME
 #include "esp_pthread.h"
+#include "esp_heap_caps.h"
 #endif
 
 #define CONNECTIONS         (20)                                                    // 10 can be open ; the rest are for those
@@ -222,6 +223,7 @@ static bool _Start(void) {
     esp_pthread_cfg_t config = esp_pthread_get_default_config();
     config.pin_to_core = THREAD_CORE;config.prio = THREAD_PRIORITY;
     config.stack_size = THREAD_STACK;config.thread_name = "network";
+    config.stack_alloc_caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;                  // There isn't that much internal RAM to spare
     esp_pthread_set_cfg(&config);
     #endif
     isRunning = pthread_create(&thread,NULL,_Thread,NULL) == 0;

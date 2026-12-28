@@ -13,10 +13,13 @@
 //      then only status 200 will do.
 //
 
+#include <time.h>
+#include <strings.h>
 #include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 #include "network_module_local.h"
 
+#define CLOCK_IS_SET    (1767225600)                                                // 2026. It starts at 1970
 #define REDIRECTIONS    (5)                                                         // The most that are followed
 #define REQUEST_SIZE    (2048)                                                      // (The weather's address is long.)
 
@@ -32,6 +35,7 @@ void *NETHttpOpen(const char *url,int *error) {
     esp_http_client_config_t config = { .url = url,.timeout_ms = NET_TIMEOUT,.crt_bundle_attach = esp_crt_bundle_attach,
                                         .buffer_size_tx = REQUEST_SIZE };
     *error = NETERR_OTHER;
+    for (int i = 0;i < NET_TIMEOUT / 100 && time(NULL) < CLOCK_IS_SET && strncasecmp(url,"https",5) == 0;i++) COMWait(100); // Certificates have dates
     esp_http_client_handle_t client = esp_http_client_init(&config);
     if (client == NULL) return NULL;
     for (int i = 0;i <= REDIRECTIONS;i++) {

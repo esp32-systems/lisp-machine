@@ -82,6 +82,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `count item s &key (test #'eql) (key #'identity)` | How many times something is in a sequence. |
 | `count-if f s &key (key #'identity)` | How many elements something is true of. |
 | `current-thread` | The thread that is running. |
+| `date-and-time` | The date and time here. Common Lisp's gives nine values, and there are only four here, so these are lists. **Returns** a list of the year, month and day, one of the hour, minute and second, and the day of the week, from 0 for Monday. |
 | `delete item s &key (test #'eql) (key #'identity)` | The same as remove here. In Common Lisp it may spoil the sequence, so use only what it returns. |
 | `delete-file name` | Delete a file, for good. |
 | `describe x &optional to` | Print what is known about something : for a symbol, what it names, and for anything else, its type and what is in it. |
@@ -111,6 +112,8 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `export symbols &optional (package *package*)` | Let other packages use some symbols. **Returns** T. |
 | `expt base n` | A number to a power. |
 | `fboundp s` | Has a symbol got a function ? |
+| `fetch address` | Get a page, or any other file, from the internet. The certificates of https are checked. Ours, not Common Lisp's. **Returns** what is there, as a string. |
+| `fetch-file address name` | Get a file from the internet, and keep it. **Returns** how many bytes there were. |
 | `fifth l` | The fifth element of a list, or NIL if there isn't one. |
 | `file-length s` | How many bytes there are in an open file. |
 | `file-position s &optional position` | How far a file has got, in bytes. With a position, go there, which is only for reading. |
@@ -138,6 +141,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `gensym &optional (prefix "G")` | Make a symbol that can't be the same as any other, for a macro's own variables. |
 | `get s key &optional default` | A property of a symbol. setf can change it. |
 | `get-output-stream-string s` | What has been printed to a string's stream, which is then empty again. **Returns** a string. |
+| `get-universal-time` | The time, as a number of seconds since the start of 1900. The board gets the time from the internet. |
 | `getf l key &optional default` | Find something in a list of the form (key value key value ...). |
 | `gethash k h &optional default` | Look something up in a hash table. setf puts it there. **Returns** its value, and T if it was there. |
 | `hash-table-count h` | How many things are in a hash table. |
@@ -208,6 +212,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `mouse-released (w notice-window) x y` | Any click closes a notice. |
 | `name-window w title` | Change a window's title. |
 | `nconc &rest lists` | Join lists together by changing them, without copying. |
+| `network-state` | Is there a network ? **Returns** :ready, :off, :broken, :no-cable, or :no-address if it is still waiting for one. Then this machine's address. |
 | `not x` | Is it false ? The same as null, but it reads better of an answer than of a list. **Returns** T if x is NIL, and NIL if it is anything else. |
 | `notany f &rest s` | Is something true of no element ? |
 | `notevery f &rest s` | Is there an element that something isn't true of ? |
@@ -219,6 +224,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `numberp x` | Is it a number ? |
 | `oddp n` | Is a whole number odd ? |
 | `open name &key (direction :input) (if-exists :supersede) (if-does-not-exist :usual) element-type external-format` | Open a file. with-open-file is easier, as that closes it too. **Returns** the stream. |
+| `open-connection host port` | Connect to another computer. What is printed to the stream is sent at the end of each line, or by finish-output, and reading waits for a line. The return that many end their lines with is taken off. Ours, not Common Lisp's. **Returns** a stream, to close when it is finished with. |
 | `open-listener` | Open another listener. **Returns** its window. |
 | `open-output-window title &key (x 200) (y 120) (width 600) (height 360)` | Open a window to print to. **Returns** its stream. output-window-of gives the window. |
 | `open-stream-p s` | Is a stream still open ? |
@@ -496,13 +502,14 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `list-window` | A window with a list in it. rows are (row . function), where the row is as for any text view, and the function, which has no arguments, is called when it is clicked. It can be NIL. maker, if there is one, makes them again. |
 | `listener` | A window to talk to Lisp in. typed is what is on its line and hasn't been sent, and at where the caret is. ready has the lines that have been, the first first. history has them all, the last first, and back is how far up it the arrow keys have gone. |
 | `lock` | Something that only one thread can have at a time. |
+| `network-error` | Something went wrong with the network. |
 | `notice-window` | Something to be read, with a button to close it. |
 | `output-window` | A window with a stream. lines has what has been printed, the last line first, and line is the one that isn't finished, of which length characters are used. count is how many lines there are. follow is T to keep the end in view. |
 | `package` | A package. uses is a list of packages, exports the names that others can use, and table its own symbols by name, each in a list of one, as a symbol can be NIL. They are slots 1 to 5. setf doesn't know them while the first world is made. |
 | `popup-menu` | A menu. items is a list of (text . function), and NIL for a line. chosen is the number of the one that is under the mouse. moved is T once the mouse has been to an item, so that letting go of the button chooses. pulled is T once the mouse has been moved from where it was when the menu was shown. |
 | `question-window` | A question with a line to answer in. done is a function of the answer. |
 | `simple-error` | What error makes when it is given text. |
-| `stream` | Something to read from, or print to. direction is :input, :output, :io or :closed. text is what there is to read, and at how far that has got, or what has been written, and at how much of it there is. file is the name, if it is one. writer, if there is one, is given each character's code instead. reader gives another line when text runs out, or NIL if there will never be one. fresh is T at the start of a line. |
+| `stream` | Something to read from, or print to. direction is :input, :output, :io or :closed. text is what there is to read, and at how far that has got, or what has been written, and at how much of it there is. file is the name, if it is one. writer, if there is one, is given each character's code instead. reader gives another line when text runs out, or NIL if there will never be one. fresh is T at the start of a line. manager, if there is one, is a function that is given :finish when all that has been printed should go where it is going, and :close when it is closed. |
 | `text-view` | A window of rows of text. shown has the rows that are on the display, and shown-caret where the caret was. top is how far down the text has been moved, in rows. bar is where the scroll bar's thumb was, as (top . height). |
 | `thread` | A thread. id is the kernel's number, or NIL when it has ended. result is what its function returned, and problem the condition that ended it, if one did. |
 | `type-error` | Something was of the wrong type. datum is what it was, and expected-type what it should have been. |

@@ -75,3 +75,4 @@ What it means :
 - **Small code matters more than clever code**, so compressed instructions are used.
 - **Core 1 draws strips in internal RAM, and DMA copies them.** A whole picture takes 20ms, so only what has changed is drawn.
 - **Lisp on core 1 as well would gain little when it uses PSRAM**, as each core then goes at about half the speed. It would double what fits in the caches.
+- **Internal RAM runs out quietly.** With the network, sound and USB going there is about 30K left. What needs it then fails : a write to the card, or `https`. `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL` keeps small things out of it, the card has a buffer of its own, and the network's stack is in PSRAM.

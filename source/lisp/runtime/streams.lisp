@@ -13,8 +13,9 @@
 ;;; Something to read from, or print to. direction is :input, :output, :io or :closed. text is what there is to read, and at how far
 ;;; that has got, or what has been written, and at how much of it there is. file is the name, if it is one. writer, if there is one, is
 ;;; given each character's code instead. reader gives another line when text runs out, or NIL if there will never be one. fresh is T at
-;;; the start of a line.
-(defstruct stream name direction (text "") (at 0) file writer reader (fresh t))
+;;; the start of a line. manager, if there is one, is a function that is given :finish when all that has been printed should go where it
+;;; is going, and :close when it is closed.
+(defstruct stream name direction (text "") (at 0) file writer reader (fresh t) manager)
 
 ;;; Is it a stream ?
 ;;;
@@ -235,6 +236,7 @@
 ;;;     to  a stream, if it isn't *standard-output*
 (defun finish-output (&optional to)
   (let ((s (%out to)))
+    (when (stream-manager s) (funcall (stream-manager s) :finish))
     (when (and (stream-file s) (eq (stream-direction s) :output))
       (unless (%service 6 (stream-file s) (%part (stream-text s) 0 (stream-at s)) nil) (%file-error "it can't be written" (stream-file s))))
     nil))
@@ -275,6 +277,7 @@
   (cond ((eq (stream-direction s) :closed) nil)
         ((eq s *terminal-io*) (error "the terminal can't be closed"))
         (t (unless abort (finish-output s))
+           (when (stream-manager s) (funcall (stream-manager s) :close))
            (%set-slot s 2 :closed) (%set-slot s 3 "") (%set-slot s 4 0) (%set-slot s 6 nil)
            t)))
 

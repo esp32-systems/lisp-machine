@@ -82,6 +82,9 @@ void *NETHttpOpen(const char *url,int *error) {
     if (h->easy == NULL || h->multi == NULL) { NETHttpClose(h);return NULL; }
     curl_easy_setopt(h->easy,CURLOPT_URL,url);
     curl_easy_setopt(h->easy,CURLOPT_PROTOCOLS_STR,"http,https");
+    curl_easy_setopt(h->easy,CURLOPT_REDIR_PROTOCOLS_STR,"http,https");             // A page that has moved is followed,
+    curl_easy_setopt(h->easy,CURLOPT_FOLLOWLOCATION,1L);                            // as on the board
+    curl_easy_setopt(h->easy,CURLOPT_MAXREDIRS,5L);
     curl_easy_setopt(h->easy,CURLOPT_USERAGENT,USER_AGENT);
     curl_easy_setopt(h->easy,CURLOPT_WRITEFUNCTION,_Data);
     curl_easy_setopt(h->easy,CURLOPT_WRITEDATA,h);

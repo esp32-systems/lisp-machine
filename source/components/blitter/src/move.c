@@ -39,7 +39,7 @@ void MOVRect(uint8_t *to,int toStride,const uint8_t *from,int fromStride,int byt
 #include "hal/cache_ll.h"
 #include "hal/dma_types.h"
 
-#define ROWS                (128)                                                   // The most in a list
+#define ROWS                (64)                                                    // The most in a list
 #define BURST               (128)
 #define TOO_LONG            (100000)                                                // Microseconds. A whole display takes 30000
 

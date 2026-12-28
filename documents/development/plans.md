@@ -87,7 +87,8 @@
 
 ### 8. The rest of the machine
 
-- [ ] The menu (Print Screen), settings, sound, internet, UEXT. **Done when** a program fetches an `https` page, and plays a tune in time while a window is dragged.
+- [x] Internet : pages, connections, and the time.
+- [ ] The menu (Print Screen), settings, sound, UEXT. **Done when** a program fetches an `https` page, and plays a tune in time while a window is dragged.
 
 ### Documentation (the owner, 27th December 2026), written as the work goes on
 

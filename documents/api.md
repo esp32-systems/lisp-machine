@@ -1,6 +1,6 @@
 # Using the machine from a program
 
-How to get at the machine from Lisp, at Lisp from the PC, and how to add to both. **At present that is text, files and memory.** The screen, mouse, sound, the internet and UEXT come with phases 7 and 8 of the plan, and will be described here as each is done.
+How to get at the machine from Lisp, at Lisp from the PC, and how to add to both. **At present that is text, files, memory and the internet.** The screen, mouse, sound and UEXT will be described here as each is done.
 
 These functions are ours, not Common Lisp's. The examples are run by a test.
 
@@ -62,6 +62,23 @@ NIL
 ```
 
 Strings are 8 bit, so a file of any kind can be read into one, up to 3.75MB. `(char-code (char s i))` is a byte of it.
+
+## The internet
+
+The board uses its Ethernet, and the PC its own connection. Only the thread that asks waits, so the windows carry on. What goes wrong is a `network-error`, which `handler-case` can catch.
+
+| Function | |
+| --- | --- |
+| `(fetch address)` | A page, or any file, as a string. The address starts with `http://` or `https://` |
+| `(fetch-file address name)` | The same, kept in a file. It returns how many bytes there were |
+| `(open-connection host port)` | Connect to another computer. It returns a stream, for `format`, `read-line` and the rest |
+| `(network-state)` | `:ready`, `:off`, `:broken`, `:no-cable`, or `:no-address`. Then this machine's address |
+| `(get-universal-time)` | Common Lisp's : seconds since 1900 |
+| `(date-and-time)` | Lists of the year, month and day, and of the hour, minute and second. Then the day of the week, 0 for Monday |
+
+- A page that has moved is followed. Certificates are checked, with their dates, so `https` on the board waits for the clock, which is set from the internet.
+- What is printed to a connection is sent at the end of each line, or by `finish-output`. `close` it, or use `with-open-stream`, which does.
+- A page is held in memory while it is fetched.
 
 ## Threads
 

@@ -10,3 +10,5 @@
 | Compiled Lisp on the board, with the same world as the PC. | `make -C source/lisp runtime`, `make upload` in `source/tests/testlisp`, then `boardlog.py 10` | A minute and a half |
 | Speed, on the board | `make upload` in `source/tests/testspeed`, then `boardlog.py 22`. The results are in `hardware.md` | 20 seconds |
 | The control link | `build/lispm -headless -control 6991`, then `control.py --port tcp:localhost:6991 shot` | 5 seconds |
+| The blitter, against a slow and simple one | `make -C source/tests/testblitter emulator`, then `build/testblitter -headless`. `make upload` for the board, then `boardlog.py 18` | 5 seconds, or a minute |
+| The internet functions, with servers of its own on this PC | `source/tests/testinternet/run.py` | 10 seconds |

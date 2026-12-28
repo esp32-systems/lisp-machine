@@ -17,12 +17,16 @@
 
 #include "lispm.h"
 #include <string.h>
+#include <stdlib.h>
 #include "kernel_module.h"
 #include "usb_keycodes.h"
+#include "network_module.h"
+#include <time.h>
 #include "devices.h"
 
 typedef enum {
-    DISPLAY = 1,WINDOWS,CLIP,FILL,BLEND,INVERT,COPY,TEXT,LINE,PICTURE,FINISH,OUTLINE,FONT,TEXT_WIDTH,EVENT,POINTER
+    DISPLAY = 1,WINDOWS,CLIP,FILL,BLEND,INVERT,COPY,TEXT,LINE,PICTURE,FINISH,OUTLINE,FONT,TEXT_WIDTH,EVENT,POINTER,
+    NETWORK,ASK,IS_DONE,TAKE,CLOCK
 } OPERATION;
 
 typedef enum { NONE,PRESSED,RELEASED,MOVED,BUTTON_DOWN,BUTTON_UP,WHEEL } EVENTTYPE;
@@ -116,12 +120,46 @@ static void _Mouse(void) {
     lastWheel = wheel;
 }
 
+//
+//      What has been asked of the network, by number. Lisp asks, looks now and then whether it is done, and takes it.
+//
+#define REQUESTS            (16)
+static NETREQUEST *requests[REQUESTS];
+
+static int32_t _Ask(int32_t action,int32_t connection,const uint8_t *data,int32_t size,uint32_t dataSize) {
+    int n = 0;
+    while (n < REQUESTS && requests[n] != NULL) n++;
+    if (n == REQUESTS || action < NET_OPEN || action > NET_CLOSE || size < 0 || size > 0x100000) return KER_NO_DEVICE;
+    if (action == NET_OPEN || action == NET_WRITE) { if (data == NULL) return KER_NO_DEVICE;size = dataSize; }
+    if (action == NET_OPEN) {                                                       // It has to end with a 0
+        char *name = malloc(size + 1);
+        if (name == NULL) return KER_NO_DEVICE;
+        memcpy(name,data,size);name[size] = '\0';
+        requests[n] = NETAsk(NET_OPEN,0,name,size + 1);
+        free(name);
+    } else requests[n] = NETAsk((NETACTION)action,connection,(action == NET_WRITE) ? data : NULL,size);
+    return (requests[n] == NULL) ? KER_NO_DEVICE : n;
+}
+
+/**
+ * @brief      The time here, as days since 1970 and seconds since midnight, as Lisp's small numbers can't hold it in one, and
+ *             how many seconds ahead of Greenwich's it is
+ */
+static void _Clock(int32_t *n) {
+    const time_t now = time(NULL);
+    const struct tm here = *localtime(&now),there = *gmtime(&now);
+    int32_t ahead = (here.tm_hour - there.tm_hour) * 3600 + (here.tm_min - there.tm_min) * 60;
+    if (here.tm_mday != there.tm_mday) ahead += ((here.tm_year != there.tm_year) ? here.tm_year > there.tm_year : here.tm_yday > there.tm_yday) ? 86400 : -86400;
+    const int64_t local = (int64_t)now + ahead;
+    n[0] = local / 86400;n[1] = local % 86400;n[2] = ahead;
+}
+
 /**
  * @brief      One operation. n is numbers, that can be changed, and data is NULL or a string.
  */
 static int32_t _Device(int operation,int32_t *n,int count,uint8_t *data,uint32_t size) {
-    static const uint8_t needs[] = { 0,2,1,0,5,6,4,6,7,5,6,0,4,2,3,3,3 };           // How many numbers each has
-    if (operation < DISPLAY || operation > POINTER || count < needs[operation]) return KER_NO_DEVICE;
+    static const uint8_t needs[] = { 0,2,1,0,5,6,4,6,7,5,6,0,4,2,3,3,3,0,3,2,1,3 };           // How many numbers each has
+    if (operation < DISPLAY || operation > CLOCK || count < needs[operation]) return KER_NO_DEVICE;
     switch ((OPERATION)operation) {
         case DISPLAY:
             n[0] = DSP_WIDTH;n[1] = DSP_HEIGHT;return 1;
@@ -161,6 +199,26 @@ static int32_t _Device(int operation,int32_t *n,int count,uint8_t *data,uint32_t
             if (data == NULL || n[2] <= 0 || n[3] <= 0 || n[4] < 0 || n[5] < 0 || (uint64_t)n[5] + (uint64_t)n[4] * (n[3] - 1) + n[2] * 3 > size) return KER_NO_DEVICE;
             BLTPicture(n[0],n[1],n[2],n[3],data + n[5],n[4]);
             return 1;
+        case NETWORK: {                                                             // Its state. data gets the address, and spaces
+            const char *address = NETGetAddress();
+            for (uint32_t i = 0;i < size;i++) data[i] = (i < strlen(address)) ? address[i] : ' ';
+            return NETGetState();
+        }
+        case ASK:           return _Ask(n[0],n[1],data,n[2],size);                  // action connection size, and its number comes back
+        case IS_DONE:                                                               // number, and its result goes after it
+            if (n[0] < 0 || n[0] >= REQUESTS || requests[n[0]] == NULL) return KER_NO_DEVICE;
+            if (!NETIsDone(requests[n[0]])) return 0;
+            n[1] = requests[n[0]]->result;
+            return 1;
+        case TAKE: {                                                                // number. What was read goes in data, if there is any
+            if (n[0] < 0 || n[0] >= REQUESTS || requests[n[0]] == NULL) return KER_NO_DEVICE;
+            NETREQUEST *r = requests[n[0]];
+            if (data != NULL && NETIsDone(r) && r->result > 0) memcpy(data,r->data,((uint32_t)r->result < size) ? (uint32_t)r->result : size);
+            requests[n[0]] = NULL;
+            NETForget(r);
+            return 1;
+        }
+        case CLOCK:         _Clock(n);return 1;
     }
     return KER_NO_DEVICE;
 }

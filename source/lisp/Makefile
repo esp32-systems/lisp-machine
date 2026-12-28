@@ -81,11 +81,11 @@ library: $(OUT)/kerneltest $(OUT)/listener.world
 
 # The world that lispm starts with
 world: $(ROOT)/build/lispm.world
-$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/streams.lisp runtime/describe.lisp runtime/listener.lisp runtime/graphics.lisp runtime/windows.lisp runtime/textwindows.lisp runtime/listwindows.lisp runtime/editor.lisp runtime/system.lisp ../bootstrap/lisp.py ../scripts/privatenames.py ../scripts/languagedoc.py
+$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/streams.lisp runtime/describe.lisp runtime/listener.lisp runtime/graphics.lisp runtime/windows.lisp runtime/textwindows.lisp runtime/listwindows.lisp runtime/editor.lisp runtime/internet.lisp runtime/system.lisp ../bootstrap/lisp.py ../scripts/privatenames.py ../scripts/languagedoc.py
 	mkdir -p $(OUT)
 	python3 ../scripts/privatenames.py > $(OUT)/private.lisp
 	python3 ../scripts/languagedoc.py lisp > $(OUT)/documentation.lisp
-	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/streams.lisp runtime/describe.lisp runtime/listener.lisp runtime/graphics.lisp runtime/windows.lisp runtime/textwindows.lisp runtime/listwindows.lisp runtime/editor.lisp runtime/system.lisp $(OUT)/documentation.lisp $(OUT)/private.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
+	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/streams.lisp runtime/describe.lisp runtime/listener.lisp runtime/graphics.lisp runtime/windows.lisp runtime/textwindows.lisp runtime/listwindows.lisp runtime/editor.lisp runtime/internet.lisp runtime/system.lisp $(OUT)/documentation.lisp $(OUT)/private.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
 	$(LISP) base/macros.lisp $(COMPILER) $(OUT)/lispm-make.lisp
 
 # Every example in the documents
