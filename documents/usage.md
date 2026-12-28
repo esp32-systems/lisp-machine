@@ -62,4 +62,4 @@ F6 shows where the last error was, and Ctrl C stops what is running.
 
 ## The launcher
 
-On a board with the launcher, which keeps several systems in its flash, **Shift-Pause goes to the launcher's menu**. The machine is stopped at once, as when the board is reset. Without the launcher it does nothing.
+On a board with the launcher, which keeps several systems in its flash, **Shift-Pause goes to the launcher's menu**, and so does Ctrl-Alt-AltGr with Shift. The machine is stopped at once, as when the board is reset. Without the launcher it does nothing.
