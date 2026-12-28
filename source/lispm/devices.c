@@ -21,12 +21,15 @@
 #include "kernel_module.h"
 #include "usb_keycodes.h"
 #include "network_module.h"
+#include "sound_module.h"
+#include "synth_module.h"
 #include <time.h>
 #include "devices.h"
 
 typedef enum {
     DISPLAY = 1,WINDOWS,CLIP,FILL,BLEND,INVERT,COPY,TEXT,LINE,PICTURE,FINISH,OUTLINE,FONT,TEXT_WIDTH,EVENT,POINTER,
-    NETWORK,ASK,IS_DONE,TAKE,CLOCK
+    NETWORK,ASK,IS_DONE,TAKE,CLOCK,
+    NOTE,SOUND_DATA,SILENCE,SOUND_STATE,VOLUME
 } OPERATION;
 
 typedef enum { NONE,PRESSED,RELEASED,MOVED,BUTTON_DOWN,BUTTON_UP,WHEEL } EVENTTYPE;
@@ -155,11 +158,32 @@ static void _Clock(int32_t *n) {
 }
 
 /**
+ * @brief      Give the synthesiser a sound. n is its number, bits (8, which has no sign, or 16), channels, samples a second (0 for
+ *             a wave), and where in the data it starts and how many bytes there are.
+ */
+static bool _SoundData(const int32_t *n,const uint8_t *data,uint32_t size) {
+    const int bytes = n[1] / 8 * n[2];
+    if (data == NULL || (n[1] != 8 && n[1] != 16) || n[2] < 1 || n[2] > 2 || n[3] < 0 || n[4] < 0 || n[5] < bytes || (uint32_t)n[4] > size || (uint32_t)n[5] > size - n[4]) return false;
+    const uint32_t count = n[5] / bytes;
+    int16_t *samples = malloc(count * sizeof(int16_t));
+    if (samples == NULL) return false;
+    data += n[4];
+    for (uint32_t i = 0;i < count;i++) {
+        int sum = 0;
+        for (int c = 0;c < n[2];c++,data += n[1] / 8) sum += (n[1] == 8) ? (data[0] - 128) * 256 : (int16_t)(data[0] | data[1] << 8);
+        samples[i] = sum / n[2];
+    }
+    const bool isOkay = SYNSetSound(n[0],samples,count,n[3]);
+    free(samples);
+    return isOkay;
+}
+
+/**
  * @brief      One operation. n is numbers, that can be changed, and data is NULL or a string.
  */
 static int32_t _Device(int operation,int32_t *n,int count,uint8_t *data,uint32_t size) {
-    static const uint8_t needs[] = { 0,2,1,0,5,6,4,6,7,5,6,0,4,2,3,3,3,0,3,2,1,3 };           // How many numbers each has
-    if (operation < DISPLAY || operation > CLOCK || count < needs[operation]) return KER_NO_DEVICE;
+    static const uint8_t needs[] = { 0,2,1,0,5,6,4,6,7,5,6,0,4,2,3,3,3,0,3,2,1,3,12,6,0,3,1 };           // How many numbers each has
+    if (operation < DISPLAY || operation > VOLUME || count < needs[operation]) return KER_NO_DEVICE;
     switch ((OPERATION)operation) {
         case DISPLAY:
             n[0] = DSP_WIDTH;n[1] = DSP_HEIGHT;return 1;
@@ -219,6 +243,15 @@ static int32_t _Device(int operation,int32_t *n,int count,uint8_t *data,uint32_t
             return 1;
         }
         case CLOCK:         _Clock(n);return 1;
+        case NOTE: {                                                                // SYNNOTE's, in order. 0 is right, 1 too many, and 2 no such sound
+            const SYNNOTE note = { .at = (uint32_t)n[0],.sound = n[1],.frequency = n[2],.length = n[3],.volume = n[4],.pan = n[5],
+                                   .attack = n[6],.decay = n[7],.sustain = n[8],.release = n[9],.cutoff = n[10],.slide = n[11] };
+            return SYNPlay(&note);
+        }
+        case SOUND_DATA:    return _SoundData(n,data,size) ? 1 : KER_NO_DEVICE;
+        case SILENCE:       SYNStop();return 1;
+        case SOUND_STATE:   n[0] = SYNGetTime() & 0x3FFFFFFF;n[1] = SYNGetWaiting();n[2] = SYNGetPlaying();return 1;
+        case VOLUME:        SNDSetVolume(n[0]);return 1;
     }
     return KER_NO_DEVICE;
 }
@@ -226,6 +259,8 @@ static int32_t _Device(int operation,int32_t *n,int count,uint8_t *data,uint32_t
 void DEVInitialise(void) {
     mouseX = DSP_WIDTH / 2;mouseY = DSP_HEIGHT / 2;
     if (!BLTInitialise()) LOG("There is no memory for the blitter");
+    SYNInitialise(SNDGetSampleFrequency());
+    SNDSetSource(SYNRender);
     KBDSetKeyHandler(_Key);
     KERSetDevice(_Device);
 }

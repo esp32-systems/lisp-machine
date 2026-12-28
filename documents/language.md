@@ -39,6 +39,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `assoc-if f l` | Find the first pair whose car something is true of. **Returns** the pair, or NIL. |
 | `atan y &optional (x 1)` | The angle that has this tangent, or the angle of the point (x,y). |
 | `atom x` | Is it anything but a cons ? NIL is an atom, although it is a list too. **Returns** T if x isn't a cons. |
+| `beep &optional (hertz 880) (seconds 0.1)` | Make a short sound, to be noticed. |
 | `blend-rectangle w x y width height c amount` | Mix a colour with what is in a rectangle. |
 | `boundp s` | Has a special variable got a value ? |
 | `butlast l &optional (n 1)` | A list without its last elements. |
@@ -134,6 +135,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `force-output &optional to` | The same as finish-output. |
 | `format to text &rest arguments` | Print text, with things filled in : ~a for people, ~s as typed, ~d a number, ~x ~b ~o in other bases, ~5,2f with a point, ~c a character, ~% a new line, ~{ ~} for each of a list, ~[ ~; ~] to choose, and ~p for a plural s. **Returns** NIL, or the string. |
 | `fourth x` | The fourth element of a list, or NIL if there isn't one. |
+| `frequency x` | How fast a pitch is. **Returns** hertz. |
 | `fresh-line &optional to` | Start a new line, unless this is the start of one. **Returns** T if it did. |
 | `funcall f &rest arguments` | Call a function that is a value. **Returns** whatever it returns. |
 | `functionp x` | Is it a function ? A symbol that has one isn't. |
@@ -171,6 +173,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `listen &optional s` | Is there something to read already, without waiting ? |
 | `listp x` | Is it a list ? Only the first cons is looked at, so (1 . 2) is taken for one. **Returns** T if x is a cons or NIL. |
 | `load name` | Read a file of Lisp, and run its forms. They are read one at a time, as in-package changes how the next is read. The package is put back afterwards. **Returns** T. |
+| `load-sound file &optional (name file)` | Read a recording : a WAV file, of 8 or 16 bits, in mono or stereo. **Returns** the sound, for play-sound. |
 | `log x &optional base` | A logarithm. |
 | `logand &rest l` | The bits that are 1 in all of them. |
 | `logbitp i n` | Is one bit of a number 1 ? |
@@ -194,6 +197,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `make-string n` | Make a string of spaces. |
 | `make-string-input-stream text &optional (start 0) end` | A stream that reads a string. |
 | `make-string-output-stream` | A stream that keeps what is printed to it, for get-output-stream-string. |
+| `make-wave name f` | Make a wave, which goes round once for each turn of a note. **Returns** the sound, which play-note takes, as it does the name. |
 | `map type f s &rest more` | As mapcar, for any sequences. |
 | `mapc f l` | Call a function with each element of a list, for what it does and not for its value. **Returns** the same list. |
 | `mapcan f l` | Call a function that returns lists with each element of a list, and join the results. |
@@ -234,6 +238,10 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `pairlis ks vs &optional l` | Make a list of pairs, for assoc, from a list of keys and one of values. |
 | `parse-integer s &key (radix 10)` | Read a whole number from a string. It is an error if there is anything else there but spaces round it. |
 | `peek-char &optional type s (eof-error t) eof-value recursive` | Look at the next character without taking it. |
+| `pitch x` | The number of a pitch, which is how many half tones it is above the lowest C. 60 is the middle one. **Returns** the number. |
+| `play-note pitch &optional (seconds 0.25) &key (sound :triangle) (volume 0.7) (pan 0) at (attack 0.005) (decay 0.1) (sustain 0.7) (release 0.1) cutoff slide hertz` | Play a note. It returns at once, and the note goes on. 16 can be heard together. |
+| `play-sound sound &key (speed 1) (volume 1) (pan 0) at` | Play a recording. |
+| `play-tune notes &rest options` | Play a tune. It returns once the last note has been given, which is usually at once, and the tune goes on. **Returns** when it ends, by sound-time, to start another part of it by. |
 | `plusp n` | Is it more than 0 ? |
 | `position item s &key (test #'eql) (key #'identity) (start 0)` | Look for something in a sequence, and return its number, from 0, or NIL. position-if asks a function instead. |
 | `prin1 x &optional to` | Print something as it would be typed, with quotes round strings. **Returns** x. |
@@ -276,6 +284,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `second x` | The second element of a list, or NIL if there isn't one. |
 | `set s v` | Change a special variable, by its symbol. **Returns** v. |
 | `set-difference a b &key (test #'eql)` | What is in the first list, and not in the second. |
+| `set-volume n` | How loud everything is. |
 | `shadow names &optional (package *package*)` | Give a package symbols of its own, in place of those of the same name in the packages that it uses. **Returns** T. |
 | `shape-window w x y &optional (width (window-width w)) (height (window-height w))` | Move a window, or change its size. It is kept where its title can be reached. |
 | `show-error` | Show the last error, and what was running. Click a function to edit it, or a value to look inside it. **Returns** NIL. |
@@ -283,6 +292,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `show-menu items &optional (x *mouse-x*) (y *mouse-y*)` | Show a menu where the mouse is. What it does is done after the menu has gone. |
 | `signal c` | Offer a condition to the handlers, the newest first. One from handler-case doesn't come back. While a function runs, only the handlers older than it are there. **Returns** NIL, if nothing took it. |
 | `signum n` | Its sign : 1, 0 or -1. |
+| `silence` | Stop everything that is playing, and what is still to come. |
 | `sin x` | The sine of an angle. |
 | `sleep seconds` | Wait. |
 | `slot-boundp x name` | Has a slot got a value ? |
@@ -290,6 +300,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `slot-value x name` | Read a slot of an instance. setf can change it. |
 | `some f s &rest more` | Is something true of any element ? It stops at the first. **Returns** what the function returned, or NIL. |
 | `sort s before &key (key #'identity)` | Put a sequence in order, by merging, so equal things stay in the order that they were in. **Returns** the sequence in order. |
+| `sound-time` | Seconds since the sound was started. It is what notes start by. |
 | `special-variable-p s` | Has defvar or something like it made this a special variable ? |
 | `sqrt x` | A square root, as a float. |
 | `stable-sort s before &key (key #'identity)` | The same as sort, which is stable here. |
@@ -430,6 +441,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*at*` | How far reading has got in it. |
 | `*bar-width*` | How wide a scroll bar is, in pixels. |
 | `*body-forms*` | Things whose bodies go two spaces in from their bracket. |
+| `*built-in-sounds*` | The sounds that C has already, in the order of their numbers. |
 | `*caps-lock*` | T if Caps Lock is on. |
 | `*change-system*` | T if the system's own functions can be defined again. |
 | `*character-names*` | The characters that have names, as (code . name). |
@@ -453,6 +465,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*key-names*` | The names of the other keys, by their USB codes. |
 | `*keyboard*` | What each key gives, from USB code 4 : without Shift, and with it. |
 | `*last-error*` | The last error : the condition, and then the functions that were running, the last to be called first. Each is (name value ...), where the values are what it was working with. |
+| `*letters*` | How many half tones above C each letter is, from A. |
 | `*link-colour*` | The colour of what can be clicked. |
 | `*lisp-package*` | COMMON-LISP, whose table is \*names\*. |
 | `*listeners*` | How many listeners there have been. |
@@ -461,6 +474,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*mouse-x*` | Where the mouse is on the display. |
 | `*mouse-y*` | And how far down. |
 | `*names*` | Every symbol of COMMON-LISP and every keyword, by its name, with a : in front if it is a keyword. The first intern makes it. |
+| `*next-sound*` | The next number for a sound. C has 8 to 127 for them. |
 | `*nil-properties*` | NIL's property list. It is a cons, and so has no slot for one. |
 | `*note-error*` | A function of a condition that is called when an error reaches a listener, or ends a thread, before anything is undone. Or NIL. |
 | `*package*` | The package that names are looked for in. It is NIL until packages.lisp has started them. |
@@ -470,6 +484,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*report-with*` | How a message is filled in. The library sets it, as format is there. |
 | `*seed*` | Where random has got to. Set it to have the same numbers again. |
 | `*shift*` | T while a Shift key is down. |
+| `*sounds*` | Every sound that somebody made, the newest first. |
 | `*standard-input*` | Where reading is from, if nothing else is said. |
 | `*standard-output*` | Where printing goes : a stream (streams.lisp). Inside this file it can also be a list, which the characters' codes are put in, the last first, and until there are streams it is T, for the screen. |
 | `*stream-put*` | The function that gives a stream one character, as (function stream code), which streams.lisp sets. |
@@ -509,6 +524,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `popup-menu` | A menu. items is a list of (text . function), and NIL for a line. chosen is the number of the one that is under the mouse. moved is T once the mouse has been to an item, so that letting go of the button chooses. pulled is T once the mouse has been moved from where it was when the menu was shown. |
 | `question-window` | A question with a line to answer in. done is a function of the answer. |
 | `simple-error` | What error makes when it is given text. |
+| `sound` | A wave or a recording. number is C's for it, and data a string that C makes it from, with bits, channels, rate, start and size as C wants them. |
 | `stream` | Something to read from, or print to. direction is :input, :output, :io or :closed. text is what there is to read, and at how far that has got, or what has been written, and at how much of it there is. file is the name, if it is one. writer, if there is one, is given each character's code instead. reader gives another line when text runs out, or NIL if there will never be one. fresh is T at the start of a line. manager, if there is one, is a function that is given :finish when all that has been printed should go where it is going, and :close when it is closed. |
 | `text-view` | A window of rows of text. shown has the rows that are on the display, and shown-caret where the caret was. top is how far down the text has been moved, in rows. bar is where the scroll bar's thumb was, as (top . height). |
 | `thread` | A thread. id is the kernel's number, or NIL when it has ended. result is what its function returned, and problem the condition that ended it, if one did. |

@@ -93,6 +93,7 @@ list(APPEND SHARED_LIB
     ${LIBDIR}/display/src/draw.c
     ${LIBDIR}/sound/src/beep.c
     ${LIBDIR}/sound/src/sample.c
+    ${LIBDIR}/sound/src/synth.c
     ${LIBDIR}/storage/src/fileio/changedir.c)
 
 #
