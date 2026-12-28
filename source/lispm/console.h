@@ -14,3 +14,4 @@ void CONWrite(const char *s);                                                   
 void CONShow(void);                                                                 // All of it again, when the windows have gone
 void CONEmpty(void);                                                                // Take what Lisp has printed, without showing it
 void CONUpdate(void);                                                               // Show what is new, and take what is typed
+void CONTyped(uint8_t c);

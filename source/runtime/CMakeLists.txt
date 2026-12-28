@@ -43,7 +43,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/components)
 include_directories(${LIBDIR}/include)
-foreach(part common display blitter usb keyboard hid sound storage network riscv kernel control)
+foreach(part common display blitter usb keyboard hid sound uext storage network riscv kernel control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 

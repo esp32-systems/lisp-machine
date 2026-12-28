@@ -77,18 +77,16 @@
 ;;;     Returns  how many bytes there were
 (defun fetch-file (address name) (let ((text (fetch address))) (write-file name text) (length text)))
 
-;;; Connect to another computer. What is printed to the stream is sent at the end of each line, or by finish-output, and reading waits
-;;; for a line. The return that many end their lines with is taken off. Ours, not Common Lisp's.
+;;; Make a stream for something that sends and receives. What is printed to it goes at the end of each line, or by finish-output, and
+;;; reading waits for a line. The return that many end their lines with is taken off.
 ;;;
-;;;     host     its name, or its address
-;;;     port     a number
-;;;     Returns  a stream, to close when it is finished with
-(defun open-connection (host port)
-  (let ((c (%open-connection (format nil "tcp://~a:~d" host port))) (out (make-string-output-stream)) (coming "") (at 0) (ended nil))
-    (labels ((send () (let ((text (get-output-stream-string out)))
-                        (when (> (length text) 0)
-                          (let ((n (%ask-network 2 c text 0)))
-                            (when (< n 0) (error (make-network-error :message (%concatenate (%network-problem n) " :") :things (list host))))))))
+;;;     name      what to call it
+;;;     give      a function that sends a string
+;;;     take      a function that gives how many bytes have come and a string of them. It gives 0 if there are none yet, and less at the end
+;;;     finished  a function that closes it
+(defun %line-stream (name give take finished)
+  (let ((out (make-string-output-stream)) (coming "") (at 0) (ended nil))
+    (labels ((send () (let ((text (get-output-stream-string out))) (when (> (length text) 0) (funcall give text))))
              (cut (end) (let ((l (%part coming at end)) (n (- end at)))
                           (setq at (min (%size coming) (+ end 1)))
                           (if (and (> n 0) (eq (%byte l (- n 1)) 13)) (%part l 0 (- n 1)) l)))
@@ -100,15 +98,29 @@
                      (%while (and (< i n) (not (eq (%byte coming i) 10))) (setq i (+ i 1)))
                      (cond ((< i n) (setq found (cut i)))
                            (ended (if (< at n) (setq found (cut n)) (setq over t)))
-                           (t (multiple-value-bind (got text) (%ask-network 1 c nil 4096)
+                           (t (multiple-value-bind (got text) (funcall take)
                                 (setq from (- n at))
                                 (cond ((> got 0) (setq coming (%concatenate (%part coming at n) text)) (setq at 0))
                                       ((= got 0) (setq coming (%part coming at n)) (setq at 0) (sleep 0.02))
                                       (t (setq from at) (setq ended t))))))))
                  found)))
-      (make-stream :name (format nil "~a:~d" host port) :direction :io :reader #'line
+      (make-stream :name name :direction :io :reader #'line
                    :writer (lambda (n) (%stream-put out n) (when (eq n 10) (send)))
-                   :manager (lambda (what) (if (eq what :finish) (send) (%ask-network 3 c nil 0)))))))
+                   :manager (lambda (what) (if (eq what :finish) (send) (funcall finished)))))))
+
+;;; Connect to another computer. What is printed to the stream is sent at the end of each line, or by finish-output, and reading waits
+;;; for a line. The return that many end their lines with is taken off. Ours, not Common Lisp's.
+;;;
+;;;     host     its name, or its address
+;;;     port     a number
+;;;     Returns  a stream, to close when it is finished with
+(defun open-connection (host port)
+  (let ((c (%open-connection (format nil "tcp://~a:~d" host port))))
+    (%line-stream (format nil "~a:~d" host port)
+                  (lambda (text) (let ((n (%ask-network 2 c text 0)))
+                                   (when (< n 0) (error (make-network-error :message (%concatenate (%network-problem n) " :") :things (list host))))))
+                  (lambda () (%ask-network 1 c nil 4096))
+                  (lambda () (%ask-network 3 c nil 0)))))
 
 ;;; Is there a network ?
 ;;;

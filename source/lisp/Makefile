@@ -30,7 +30,7 @@ branches:
 
 $(OUT)/kerneltest: $(C)/kernel/test/kerneltest.c $(wildcard $(C)/kernel/*/kernel* $(C)/riscv/src/riscv.c $(C)/riscv/include/*)
 	mkdir -p $(OUT)
-	gcc -g -O2 -Wall -Werror -DRUNTIME -I$(C)/riscv/include -I$(C)/kernel/include -o $@ $(C)/kernel/test/kerneltest.c $(C)/kernel/src/kernel.c $(C)/riscv/src/riscv.c -lm
+	gcc -g -O2 -Wall -Werror -DRUNTIME -I$(C)/riscv/include -I$(C)/kernel/include -I$(C)/common/include -o $@ $(C)/kernel/test/kerneltest.c $(C)/kernel/src/kernel.c $(C)/riscv/src/riscv.c -lm
 
 $(OUT)/first.world: base/macros.lisp $(COMPILER) tests/first.lisp ../bootstrap/lisp.py
 	mkdir -p $(OUT)
@@ -81,11 +81,11 @@ library: $(OUT)/kerneltest $(OUT)/listener.world
 
 # The world that lispm starts with
 world: $(ROOT)/build/lispm.world
-$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/streams.lisp runtime/describe.lisp runtime/listener.lisp runtime/graphics.lisp runtime/windows.lisp runtime/textwindows.lisp runtime/listwindows.lisp runtime/editor.lisp runtime/internet.lisp runtime/music.lisp runtime/system.lisp ../bootstrap/lisp.py ../scripts/privatenames.py ../scripts/languagedoc.py
+$(ROOT)/build/lispm.world: $(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/streams.lisp runtime/describe.lisp runtime/listener.lisp runtime/graphics.lisp runtime/windows.lisp runtime/textwindows.lisp runtime/listwindows.lisp runtime/editor.lisp runtime/internet.lisp runtime/music.lisp runtime/uext.lisp runtime/settings.lisp runtime/system.lisp ../bootstrap/lisp.py ../scripts/privatenames.py ../scripts/languagedoc.py
 	mkdir -p $(OUT)
 	python3 ../scripts/privatenames.py > $(OUT)/private.lisp
 	python3 ../scripts/languagedoc.py lisp > $(OUT)/documentation.lisp
-	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/streams.lisp runtime/describe.lisp runtime/listener.lisp runtime/graphics.lisp runtime/windows.lisp runtime/textwindows.lisp runtime/listwindows.lisp runtime/editor.lisp runtime/internet.lisp runtime/music.lisp runtime/system.lisp $(OUT)/documentation.lisp $(OUT)/private.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
+	echo '(make-world (quote ($(foreach f,$(EVERYTHING) runtime/library.lisp runtime/packages.lisp runtime/objects.lisp runtime/threads.lisp runtime/streams.lisp runtime/describe.lisp runtime/listener.lisp runtime/graphics.lisp runtime/windows.lisp runtime/textwindows.lisp runtime/listwindows.lisp runtime/editor.lisp runtime/internet.lisp runtime/music.lisp runtime/uext.lisp runtime/settings.lisp runtime/system.lisp $(OUT)/documentation.lisp $(OUT)/private.lisp,"$(f)"))) "$@")' > $(OUT)/lispm-make.lisp
 	$(LISP) base/macros.lisp $(COMPILER) $(OUT)/lispm-make.lisp
 
 # Every example in the documents

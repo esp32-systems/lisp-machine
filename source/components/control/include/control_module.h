@@ -13,4 +13,6 @@
 
 #include "common_module.h"
 
+typedef int (*CTLTYPER)(const uint8_t *text,int count);                             // Types it, or as much as there is room for. How many characters are still to go
+void CTLSetTyper(CTLTYPER typer);
 void CTLUpdate(void);                                                               // Do any commands that have come.

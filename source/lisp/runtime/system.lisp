@@ -11,4 +11,5 @@
 (add-to-menu "Editor" (lambda () (edit)))
 (add-to-menu "Files" (lambda () (show-files)))
 (add-to-menu "Where it went wrong" #'show-error)
+(add-to-menu "Settings" #'show-settings)
 (add-to-menu "Save the world" (lambda () (%run-for-window #'save-world "Save the world")))

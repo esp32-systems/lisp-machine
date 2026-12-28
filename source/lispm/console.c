@@ -40,7 +40,7 @@ IN_PSRAM static char text[MAX_ROWS][MAX_COLUMNS + 1];
 static bool isChanged[MAX_ROWS];
 static int rows,columns,row = 0,column = 0;
 static int across,down;                                                             // A character's size
-static char line[1000];                                                             // What is being typed
+static IN_PSRAM char line[1000];                                                    // What is being typed
 static int length = 0;
 static volatile bool isWaiting = false;                                             // Lisp has asked for a character, and there are none
 
@@ -139,6 +139,8 @@ static void _Key(int key) {
         line[length++] = key;_Show(key);
     }
 }
+
+void CONTyped(uint8_t c) { _Put(&keys,(c == '\n') ? KBD_RETURN : c); }           // From control.py
 
 void CONUpdate(void) {
     static int lastRow = -1;

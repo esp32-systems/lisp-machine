@@ -61,19 +61,35 @@ static bool _LoadWorld(bool isFirst) {
     return (!isFirst && KERLoadWorld(name)) || _FirstWorld();
 }
 
+/**
+ * @brief      The display's size, if it is in the settings that settings.lisp keeps. It has to be known before Lisp starts.
+ */
+static void _SetDisplay(void) {
+    char name[500],text[1000],size[12];
+    snprintf(name,sizeof(name),"%s/lispm/settings",STGFolder());
+    FILE *f = STGIsAvailable() ? fopen(name,"rb") : NULL;
+    if (f == NULL) return;
+    text[fread(text,1,sizeof(text) - 1,f)] = '\0';
+    fclose(f);
+    const char *at = strstr(text,":DISPLAY \"");
+    if (at != NULL && sscanf(at,":DISPLAY \"%11[0-9x]\"",size) == 1) DSPSetModeText(size);
+}
+
 int MAINPROGRAM(void) {
     int frames = 0,wanted = 0;
     const char *picture = NULL;
-    bool isFirst = false;
+    bool isFirst = false,hasSize = false;
     for (int i = 0;i < COMArgumentCount();i++) if (strcmp(COMArgument(i),"-first") == 0) isFirst = true;
     for (int i = 0;i + 1 < COMArgumentCount();i++) {
         const char *option = COMArgument(i),*value = COMArgument(i + 1);
         if (strcmp(option,"-display") == 0 && !DSPSetModeText(value)) { LOG("The display can't be %s",value);return 1; }
+        if (strcmp(option,"-display") == 0) hasSize = true;
         if (strcmp(option,"-frames") == 0) wanted = atoi(value);
         if (strcmp(option,"-screenshot") == 0) picture = value;
     }
     const bool hasMemory = KERInitialise();                                         // First, as it has to have certain addresses
     STGInitialise();
+    if (!hasSize) _SetDisplay();
     DSPInitialise();
     HIDInitialise();
     SNDInitialise();
@@ -82,7 +98,7 @@ int MAINPROGRAM(void) {
     DEVInitialise();
     bool isRunning = hasMemory && _LoadWorld(isFirst);
     if (isRunning) KERStart(); else CONWrite("The world can't be loaded.\n");
-    LOG("Lisp machine started : %d x %d",DSP_WIDTH,DSP_HEIGHT);
+    LOG("Lisp machine started : %d x %d, %uK of internal RAM free",DSP_WIDTH,DSP_HEIGHT,(unsigned)COMGetFreeSystemMemory() / 1024);
     uint32_t next = COMClock();
     bool hadWindows = false;
     while (COMAppRunning() && (wanted == 0 || frames < wanted)) {

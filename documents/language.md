@@ -54,6 +54,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `cddr x` | The list without its first two elements. |
 | `cdr x` | The second half of a cons, which is the rest of a list. |
 | `ceiling a &optional (b 1)` | Divide, and round up. **Returns** how many times it goes, and what is left over, which isn't positive if b is. |
+| `change-setting name value` | Change a setting, and keep it on the storage. A program can keep things of its own in the same way. |
 | `char s i` | One character of a string. |
 | `char-code c` | A character's number. **Returns** 0 to 255. |
 | `char-downcase c` | A letter as a small one. Anything else is as it was. |
@@ -148,6 +149,8 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `gethash k h &optional default` | Look something up in a hash table. setf puts it there. **Returns** its value, and T if it was there. |
 | `hash-table-count h` | How many things are in a hash table. |
 | `hash-table-p x` | Is it a hash table ? |
+| `i2c address bytes &optional (count 0)` | Write to something on the I2C bus, or read from it, or write and then read. Pin 5 is the clock and pin 6 the data. It runs at 100kHz. **Returns** a list of what was read, or T if nothing was to be. NIL if nothing answered. |
+| `i2c-devices` | Look for what is on the I2C bus. **Returns** a list of the addresses that answer. |
 | `identity x` | What it was given. |
 | `import symbols &optional (package *package*)` | Make symbols of other packages a package's own. It is an error if it has another of the same name. **Returns** T. |
 | `initialize-instance x &rest initargs` | Called by make-instance with a new instance, and the same arguments. An :after method is the usual way to add to it. |
@@ -231,6 +234,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `open-connection host port` | Connect to another computer. What is printed to the stream is sent at the end of each line, or by finish-output, and reading waits for a line. The return that many end their lines with is taken off. Ours, not Common Lisp's. **Returns** a stream, to close when it is finished with. |
 | `open-listener` | Open another listener. **Returns** its window. |
 | `open-output-window title &key (x 200) (y 120) (width 600) (height 360)` | Open a window to print to. **Returns** its stream. output-window-of gives the window. |
+| `open-serial &optional (baud 115200) &key (bits 8) (parity :none)` | Use the serial port : pin 3 sends, and pin 4 receives. What is printed is sent at the end of each line, or by finish-output, and read-line waits for a line. On the PC it is TCP port 6511, if it was started with -uart. **Returns** a stream. |
 | `open-stream-p s` | Is a stream still open ? |
 | `open-window w` | Open a window, on top of the others. **Returns** the window. |
 | `output-stream-p s` | Can a stream be printed to ? |
@@ -260,6 +264,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `read-file name` | Read a whole file. Ours, not Common Lisp's. **Returns** its contents, as a string. |
 | `read-from-string s &optional (eof-error t) eof-value` | Read the first form in a string. It isn't run. **Returns** the form, and how far it got. |
 | `read-line &optional s (eof-error t) eof-value recursive` | Read a line. From the keyboard, it waits for one. **Returns** the line without its end, and T if the file stopped before the line did. |
+| `read-pin pin &optional pull-up` | Read one of the connector's pins, that isn't being used for anything else. **Returns** 0 or 1. |
 | `read-sequence to s &key (start 0) end` | Fill a string or a vector from a stream. A string gets characters, and anything else bytes. **Returns** the first that wasn't filled. |
 | `reduce f s &key (initial-value nil given) (key #'identity) from-end` | Combine all the elements into one, two at a time : (reduce #'+ '(1 2 3)) is (+ (+ 1 2) 3). |
 | `release-lock x` | Give a lock up. |
@@ -282,14 +287,18 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `scroll-to` | Moving to the end of an output window makes it follow what is printed. |
 | `search what in &key (start 0)` | Look for a string in another. **Returns** where it starts, or NIL. |
 | `second x` | The second element of a list, or NIL if there isn't one. |
+| `serial-receive` | What has come from the serial port. It doesn't wait. **Returns** a string, which is empty if nothing has. |
+| `serial-send s` | Send bytes on the serial port, exactly as they are. open-serial has to have been used first. |
 | `set s v` | Change a special variable, by its symbol. **Returns** v. |
 | `set-difference a b &key (test #'eql)` | What is in the first list, and not in the second. |
 | `set-volume n` | How loud everything is. |
+| `setting name` | One of the settings. **Returns** its value. |
 | `shadow names &optional (package *package*)` | Give a package symbols of its own, in place of those of the same name in the packages that it uses. **Returns** T. |
 | `shape-window w x y &optional (width (window-width w)) (height (window-height w))` | Move a window, or change its size. It is kept where its title can be reached. |
 | `show-error` | Show the last error, and what was running. Click a function to edit it, or a value to look inside it. **Returns** NIL. |
 | `show-files &optional (name "/lispm/")` | Show the files on the storage. **Returns** the window. |
 | `show-menu items &optional (x *mouse-x*) (y *mouse-y*)` | Show a menu where the mouse is. What it does is done after the menu has gone. |
+| `show-settings` | Show the settings, to be changed. |
 | `signal c` | Offer a condition to the handlers, the newest first. One from handler-case doesn't come back. While a function runs, only the handlers older than it are there. **Returns** NIL, if nothing took it. |
 | `signum n` | Its sign : 1, 0 or -1. |
 | `silence` | Stop everything that is playing, and what is still to come. |
@@ -302,6 +311,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `sort s before &key (key #'identity)` | Put a sequence in order, by merging, so equal things stay in the order that they were in. **Returns** the sequence in order. |
 | `sound-time` | Seconds since the sound was started. It is what notes start by. |
 | `special-variable-p s` | Has defvar or something like it made this a special variable ? |
+| `spi bytes &key (hertz 1000000) (mode 0)` | Send bytes by SPI, and get as many back. Pin 7 is in, 8 out, 9 the clock and 10 the select, which is low while it happens. **Returns** a list of what came back. |
 | `sqrt x` | A square root, as a float. |
 | `stable-sort s before &key (key #'identity)` | The same as sort, which is stable here. |
 | `start-thread f &key (name "Thread")` | Start a function in a thread of its own. An error in it is reported, and ends only that thread. **Returns** the thread. |
@@ -364,6 +374,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `write-char c &optional to` | Print a character as it is. **Returns** the character. |
 | `write-file name text` | Write a whole file, in place of any that was there. Ours, not Common Lisp's. **Returns** the name. |
 | `write-line s &optional to` | Print a string, and then start a new line. **Returns** the string. |
+| `write-pin pin level` | Set one of the connector's pins, which is at 3.3V for 1, and must never have more than that put on it. |
 | `write-sequence x to &key (start 0) end` | Write a string, or a vector of bytes or characters. **Returns** x. |
 | `write-string s &optional to &key (start 0) end` | Print a string as it is. **Returns** the string. |
 | `y-or-n-p &optional (text "") &rest arguments` | Ask a question, until the answer is y or n. **Returns** T for yes. |
@@ -448,6 +459,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*classes*` | The names of every class, so that those which inherit from one that changes can be found. |
 | `*clipboard*` | What was cut or copied last. |
 | `*clipped*` | What is drawn last is cut to the clip, which is a region as a vector. This is the one that the device has. |
+| `*colour-schemes*` | The colours that can be chosen : the desktop, titles, and the titles of the windows that aren't in front. |
 | `*colours*` | The colours that have names. |
 | `*control*` | T while a Control key is down, for key-typed and the mouse's methods. |
 | `*debugger*` | The function to call with a condition that nothing has handled. |
@@ -455,6 +467,8 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*display-height*` | How high the display is, in pixels. |
 | `*display-width*` | How wide the display is, in pixels. It is set when the machine starts. |
 | `*error-output*` | Where a program should print what has gone wrong. |
+| `*first-settings*` | What each setting is, until it is changed. |
+| `*first-theme*` | The colours that the system started with. The rest of them stay as they are. |
 | `*fonts*` | The fonts, in the order of their numbers in C. |
 | `*generics*` | The names of every generic function. |
 | `*gensyms*` | How many gensym has made. |
@@ -464,6 +478,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*item-height*` | How high each of a menu's items is, in pixels. |
 | `*key-names*` | The names of the other keys, by their USB codes. |
 | `*keyboard*` | What each key gives, from USB code 4 : without Shift, and with it. |
+| `*keyboards*` | The keyboards, as \*keyboard\* has them, but for the pound sign. |
 | `*last-error*` | The last error : the condition, and then the functions that were running, the last to be called first. Each is (name value ...), where the values are what it was working with. |
 | `*letters*` | How many half tones above C each letter is, from A. |
 | `*link-colour*` | The colour of what can be clicked. |
@@ -483,6 +498,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*query-io*` | What to ask a person questions on. |
 | `*report-with*` | How a message is filled in. The library sets it, as format is there. |
 | `*seed*` | Where random has got to. Set it to have the same numbers again. |
+| `*settings*` | The settings : names and values. |
 | `*shift*` | T while a Shift key is down. |
 | `*sounds*` | Every sound that somebody made, the newest first. |
 | `*standard-input*` | Where reading is from, if nothing else is said. |
@@ -498,6 +514,7 @@ Made from the comments in the source by `source/scripts/languagedoc.py`, so don'
 | `*windows*` | Every open window, the top one first. The desktop isn't one. |
 | `*world-file*` | Where the machine starts from, and save-world saves to. |
 | `*write-structure*` | The function that prints a structure, which objects.lisp sets, or NIL. |
+| `*zones*` | The time zones, in the order that C has them (network/src/clock.c). |
 | `pi` | The ratio of a circle's circumference to its diameter. |
 
 ## Structures, and conditions

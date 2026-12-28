@@ -88,19 +88,19 @@
 ### 8. The rest of the machine
 
 - [x] Internet : pages, connections, and the time.
-- [ ] The menu (Print Screen), settings, sound, UEXT. **Done when** a program fetches an `https` page, and plays a tune in time while a window is dragged.
+- [x] The menu (Print Screen), settings, sound, UEXT. **Done when** a program fetches an `https` page, and plays a tune in time while a window is dragged.
 
 ### Documentation (the owner, 27th December 2026), written as the work goes on
 
 The system is new, so there is nowhere else to look it up. Every example in these is run by a test, so that they stay right.
 
-- [x] `tutorial.md` : how to use it, from the first thing typed to a program of your own that is saved. (Windows and the editor are to be added in phase 7.)
+- [x] `tutorial.md` : how to use it, from the first thing typed to a program of your own that is saved. Windows and the editor are its last part.
 - [x] `language.md` : every function, macro and variable, made from the source.
 - [x] A description of each one in it, from the comments in the source, which every definition has to have : `make -C source/lisp comments` checks.
 - [x] `documentation`, which gives the same in the machine.
 - [x] `compatibility.md` : what is the same as Common Lisp, what is different or missing, and how to bring in code from other Lisps.
 - [x] `api.md` : how to get at the machine from Lisp : files, text, and adding to it in C.
-- [ ] The screen, keyboard, mouse, sound, internet and UEXT in it, as each is done.
+- [x] The screen, keyboard, mouse, sound, internet and UEXT in it.
 - [x] `books.md` : books and tutorials worth having, and which parts of them work here.
 - [x] `development/system.md` : how it works inside : the kernel, the objects, the collector, the compiler, the world, and how to change them.
 - [ ] **Done when** each phase's features are in them, and somebody could learn the machine from them alone.

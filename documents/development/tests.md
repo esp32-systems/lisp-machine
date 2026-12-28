@@ -11,4 +11,7 @@
 | Speed, on the board | `make upload` in `source/tests/testspeed`, then `boardlog.py 22`. The results are in `hardware.md` | 20 seconds |
 | The control link | `build/lispm -headless -control 6991`, then `control.py --port tcp:localhost:6991 shot` | 5 seconds |
 | The blitter, against a slow and simple one | `make -C source/tests/testblitter emulator`, then `build/testblitter -headless`. `make upload` for the board, then `boardlog.py 18` | 5 seconds, or a minute |
+| The synthesiser : what it plays is measured | `make -C source/components/sound/test` | 2 seconds |
+| The sound functions | `source/tests/testsound/run.py`, or with `/dev/ttyACM0` for the board | 10 seconds, or 40 |
+| Settings, the menu, UEXT's serial port, and typing quickly | `source/tests/testsettings/run.py` | 10 seconds |
 | The internet functions, with servers of its own on this PC | `source/tests/testinternet/run.py` | 10 seconds |

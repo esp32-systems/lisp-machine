@@ -22,15 +22,9 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <setjmp.h>
+#include "common_module.h"
 #include "kernel_module.h"
 #include "riscv_module.h"
-
-#ifdef RUNTIME
-#define IN_PSRAM
-#else
-#include "esp_attr.h"
-#define IN_PSRAM            EXT_RAM_BSS_ATTR                                        // Big, and not wanted quickly : not in internal RAM
-#endif
 
 enum { RA = 1,SP = 2,T0 = 5,T1 = 6,T2 = 7,S0 = 8,S1 = 9,A0 = 10,A1 = 11,A2 = 12,A3 = 13,A4 = 14,A5 = 15,A7 = 17,S2 = 18,S3 = 19,S4 = 20,S5 = 21 };
 static uint32_t *x;                                                                 // The registers

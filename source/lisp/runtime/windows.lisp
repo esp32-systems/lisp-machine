@@ -602,7 +602,7 @@
 (defun %key-pressed (code modifiers)
   (setq *control* (logtest modifiers #x11)) (setq *shift* (logtest modifiers #x22)) (setq *alt* (logtest modifiers #x44))
   (if (= code 57) (setq *caps-lock* (not *caps-lock*))
-      (let ((key (%key code)))
+      (let ((key (if (>= code 256) (code-char (- code 256)) (%key code)))) ; (control.py types characters, not keys)
         (cond ((null key) nil)
               ((eq key :print-screen) (show-menu *main-menu* 20 20))
               ((and *alt* (eq key #\Tab)) (when (cdr *windows*) (raise-window (car (last *windows*)))))
@@ -638,7 +638,7 @@
         (%while (and (> type 0) (< n 20))
           (let ((type type)) (%safely (lambda () (%handle type (%slot v 0) (%slot v 1) (%slot v 2)))))
           (setq n (+ n 1))
-          (setq type (%service 26 15 v nil))))
+          (setq type (if (< n 20) (%service 26 15 v nil) 0)))) ; (One that is taken has to be done)
       (dolist (w *windows*) (%safely (lambda () (window-update w))))
       (%service 13 5 nil nil))))
 
@@ -692,6 +692,7 @@
 ;;; Give the display to windows. Those that were open when the world was saved are still there, moved if the display is smaller.
 (defun %start-windows ()
   (setq *clipped* nil) (setq *grab* nil)
+  (setq *mouse-x* (truncate *display-width* 2)) (setq *mouse-y* (truncate *display-height* 2)) ; where C starts it
   (%device 2 1)
   (setq *desktop* (make-desktop-window :x 0 :y 0 :width *display-width* :height *display-height* :framed nil :paper (%theme :desktop)))
   (setq *windows* (remove-if #'popup-menu-p *windows*))

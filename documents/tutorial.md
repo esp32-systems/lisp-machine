@@ -343,6 +343,42 @@ Data can go in a file as well. `print` writes something so that `read` can read 
 
 Files are the better way for anything that you want to keep for a long time, or to give to somebody else.
 
+## 14. Windows
+
+All of this has been in one window, the listener. The machine has more, and Print Screen shows its menu.
+
+1. Choose "Editor". Type the function below. Tab puts a line where it should start.
+2. Press Ctrl E, with the caret in it. That runs it, so `clock-text` is there now.
+3. Do the same with the other three forms. The last one opens a window with the time in it.
+
+<!-- -->
+
+    (defun clock-text ()
+      (multiple-value-bind (date time) (date-and-time)
+        (format nil "~2,'0d:~2,'0d:~2,'0d" (car time) (cadr time) (caddr time))))
+
+    (defstruct (clock (:include window)) (shown ""))
+
+    (defmethod paint ((w clock))
+      (clear-window w)
+      (draw-text w 20 16 (clock-shown w) :font :big :colour :blue))
+
+    (defmethod window-update ((w clock))
+      (let ((now (clock-text)))
+        (unless (equal now (clock-shown w))
+          (setf (clock-shown w) now)
+          (repaint w))))
+
+    (open-window (make-clock :title "Clock" :x 700 :y 60 :width 220 :height 90))
+
+Now, with the clock still going, change `:blue` to `:red` in `paint`, and press Ctrl E there. The clock is red from the next second. **That is what a Lisp machine is for** : nothing is stopped, built or started again.
+
+If you make a mistake, F6 shows what was running, and a click on a name edits it.
+
+`(add-to-menu "Clock" (lambda () (open-window (make-clock :title "Clock" :width 220 :height 90))))` puts it in the menu, and "Save the world" keeps it all.
+
+[Using the machine from a program](api.md) has the rest : pictures, the mouse, tunes and the internet.
+
 ## Where next
 
 - [Everything in the language](language.md)

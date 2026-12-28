@@ -47,7 +47,7 @@ static const HIDQUIRK quirks[] = {
     { 0 }
 };
 
-static PADSLOT slot[HID_MAX_GAMEPADS];
+static IN_PSRAM PADSLOT slot[HID_MAX_GAMEPADS];
 static HIDGAMEPAD keyboardPad;                                                      // Player 0's stand in.
 
 #ifdef HID_MONITOR

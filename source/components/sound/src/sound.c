@@ -27,7 +27,7 @@
 static volatile SNDSOURCEFUNCTION soundSource = NULL;
 static volatile bool muted = false;                                                 // Silent, the source not called.
 static esp_codec_dev_handle_t codec = NULL;
-static int16_t recent[SOUND_RECENT * 2];                                            // The last played, a ring
+static IN_PSRAM int16_t recent[SOUND_RECENT * 2];                                            // The last played, a ring
 static volatile int recentNext = 0;
 
 /**

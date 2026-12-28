@@ -24,12 +24,14 @@
 #include "sound_module.h"
 #include "synth_module.h"
 #include <time.h>
+#include "console.h"
 #include "devices.h"
 
 typedef enum {
     DISPLAY = 1,WINDOWS,CLIP,FILL,BLEND,INVERT,COPY,TEXT,LINE,PICTURE,FINISH,OUTLINE,FONT,TEXT_WIDTH,EVENT,POINTER,
     NETWORK,ASK,IS_DONE,TAKE,CLOCK,
-    NOTE,SOUND_DATA,SILENCE,SOUND_STATE,VOLUME
+    NOTE,SOUND_DATA,SILENCE,SOUND_STATE,VOLUME,
+    SERIAL,SERIAL_SEND,SERIAL_READ,I2C,SPI,PIN,ZONE
 } OPERATION;
 
 typedef enum { NONE,PRESSED,RELEASED,MOVED,BUTTON_DOWN,BUTTON_UP,WHEEL } EVENTTYPE;
@@ -40,6 +42,7 @@ typedef struct { int32_t type,n[3]; } EVENTS;
 #define REPEAT_EVERY        (40)
 #define LEFT                (1)
 #define RIGHT               (2)
+#define A_CHARACTER         (256)                                                   // More than any key's code
 
 static EVENTS queue[QUEUE];
 static volatile uint32_t in = 0,out = 0;
@@ -74,6 +77,25 @@ static int32_t _NextEvent(int32_t *n) {
     hasMoved = false;
     n[0] = mouseX;n[1] = mouseY;n[2] = buttons;
     return MOVED;
+}
+
+//
+//      What control.py types. They are characters, not keys, so it doesn't matter which keyboard has been chosen.
+//
+#define TYPED               (4096)
+static IN_PSRAM uint8_t typed[TYPED];
+static uint32_t typedIn = 0,typedOut = 0;
+
+static int _Type(const uint8_t *text,int count) {
+    if (typedIn - typedOut + count <= TYPED) for (int i = 0;i < count;i++) typed[typedIn++ % TYPED] = text[i];
+    return typedIn - typedOut;
+}
+
+static void _TypeSome(void) {
+    while (typedOut != typedIn && (!hasWindows || in - out < QUEUE / 2)) {
+        const uint8_t c = typed[typedOut++ % TYPED];
+        if (hasWindows) _Put(PRESSED,A_CHARACTER + c,0,0); else CONTyped(c);
+    }
 }
 
 static void _Key(uint8_t code,uint8_t bits,bool isDown) {
@@ -182,8 +204,8 @@ static bool _SoundData(const int32_t *n,const uint8_t *data,uint32_t size) {
  * @brief      One operation. n is numbers, that can be changed, and data is NULL or a string.
  */
 static int32_t _Device(int operation,int32_t *n,int count,uint8_t *data,uint32_t size) {
-    static const uint8_t needs[] = { 0,2,1,0,5,6,4,6,7,5,6,0,4,2,3,3,3,0,3,2,1,3,12,6,0,3,1 };           // How many numbers each has
-    if (operation < DISPLAY || operation > VOLUME || count < needs[operation]) return KER_NO_DEVICE;
+    static const uint8_t needs[] = { 0,2,1,0,5,6,4,6,7,5,6,0,4,2,3,3,3,0,3,2,1,3,12,6,0,3,1,3,1,0,3,3,2,1 };           // How many numbers each has
+    if (operation < DISPLAY || operation > ZONE || count < needs[operation]) return KER_NO_DEVICE;
     switch ((OPERATION)operation) {
         case DISPLAY:
             n[0] = DSP_WIDTH;n[1] = DSP_HEIGHT;return 1;
@@ -252,6 +274,25 @@ static int32_t _Device(int operation,int32_t *n,int count,uint8_t *data,uint32_t
         case SILENCE:       SYNStop();return 1;
         case SOUND_STATE:   n[0] = SYNGetTime() & 0x3FFFFFFF;n[1] = SYNGetWaiting();n[2] = SYNGetPlaying();return 1;
         case VOLUME:        SNDSetVolume(n[0]);return 1;
+        case SERIAL:        return UEXSerial(n[0],n[1],n[2]);                       // baud bits parity
+        case SERIAL_SEND: {                                                         // From where. How many could be sent
+            int sent = 0;
+            if (data == NULL || n[0] < 0) return KER_NO_DEVICE;
+            for (uint32_t i = n[0];i < size && COMUartWrite(data[i]);i++) sent++;
+            return sent;
+        }
+        case SERIAL_READ: {                                                         // How many there were, up to data's size
+            int byte;
+            uint32_t got = 0;
+            while (data != NULL && got < size && (byte = COMUartRead()) >= 0) data[got++] = byte;
+            return got;
+        }
+        case I2C:                                                                   // address, and how many to write and read. Both are in data
+            if (n[1] < 0 || n[2] < 0 || (uint32_t)n[1] > size || (uint32_t)n[2] > size) return UEX_WRONG;
+            return UEXI2C(n[0],data,n[1],data,n[2]);
+        case SPI:           return (data == NULL || n[2] < 0 || (uint32_t)n[2] > size) ? UEX_WRONG : UEXSPI(n[0],n[1],data,n[2]);
+        case PIN:           { int level = 0;const UEXRESULT r = UEXPin(n[0],(UEXPIN)n[1],&level);n[1] = level;return r; }
+        case ZONE:          NETSetZone(n[0]);return 1;
     }
     return KER_NO_DEVICE;
 }
@@ -259,6 +300,7 @@ static int32_t _Device(int operation,int32_t *n,int count,uint8_t *data,uint32_t
 void DEVInitialise(void) {
     mouseX = DSP_WIDTH / 2;mouseY = DSP_HEIGHT / 2;
     if (!BLTInitialise()) LOG("There is no memory for the blitter");
+    CTLSetTyper(_Type);
     SYNInitialise(SNDGetSampleFrequency());
     SNDSetSource(SYNRender);
     KBDSetKeyHandler(_Key);
@@ -266,6 +308,7 @@ void DEVInitialise(void) {
 }
 
 void DEVUpdate(void) {
+    _TypeSome();
     if (!hasWindows) return;
     while (KBDIsKeyAvailable()) KBDGetKey();                                        // (They come by way of _Key)
     if (repeating != 0 && COMClock() >= repeatAt) { _Put(PRESSED,repeating,modifiers,1);repeatAt = COMClock() + REPEAT_EVERY; }

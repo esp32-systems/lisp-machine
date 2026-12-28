@@ -18,6 +18,7 @@
 #include "keyboard_module.h"                                                        // Keyboard
 #include "hid_module.h"                                                             // Mouse and gamepad
 #include "sound_module.h"                                                           // Sound output
+#include "uext_module.h"                                                            // The UEXT connector
 #include "storage_module.h"                                                         // Files : SD card or USB key
 #include "network_module.h"                                                         // Ethernet
 #include "control_module.h"                                                         // control.py

@@ -307,7 +307,7 @@ static void _Mouse(void) {
 }
 
 static void _Sound(void) {
-    static int16_t samples[SOUND_RECENT * 2];
+    static IN_PSRAM int16_t samples[SOUND_RECENT * 2];
     SNDGetRecent(samples);
     _Reply("OK ");
     _AddHex((const uint8_t *)samples,sizeof(samples));
@@ -359,6 +359,19 @@ static void _Statistics(void) {
 //
 // *******************************************************************************************
 
+static CTLTYPER typer = NULL;
+
+void CTLSetTyper(CTLTYPER function) { typer = function; }
+
+/**
+ * @brief      TYPE [text] : type it, whatever keyboard the machine has. The reply is how many characters are still to go.
+ */
+static void _Type(void) {
+    const int n = (argumentCount > 1) ? _Bytes(1,data,MAX_DATA) : 0;
+    if (typer == NULL || n < 0) { _Error("type",0);return; }
+    _Reply("OK");_AddText(" %X",typer(data,n));
+}
+
 static void _Execute(void) {
     argumentCount = 0;                                                              // Split into words.
     char *p = command;
@@ -391,6 +404,7 @@ static void _Execute(void) {
     else if (strcmp(word,"REPORT") == 0) _Report();
     else if (strcmp(word,"NETWORK") == 0) _Network();
     else if (strcmp(word,"KEYS") == 0) _Keys();
+    else if (strcmp(word,"TYPE") == 0) _Type();
     else if (strcmp(word,"PROFILE") == 0) _Profile();
     else if (strcmp(word,"STATS") == 0) _Statistics();
     else if (strcmp(word,"TASKS") == 0) _Tasks();

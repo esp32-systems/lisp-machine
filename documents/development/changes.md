@@ -19,3 +19,6 @@
 - 27th December 2026 : every definition in the Lisp has a comment, and `language.md` is made from them.
 - 27th December 2026 : the editor, the inspector, the window for what went wrong, and the one for files. The blitter draws in strips that DMA copies, which is two or three times quicker, and the pointer doesn't flicker.
 - 28th December 2026 : the internet : pages, `https` with its certificates checked, connections, and the time. The world can be saved with the windows running, as there is internal RAM to spare again.
+- 28th December 2026 : sound : a synthesiser of 16 voices, tunes, waves and recordings.
+- 28th December 2026 : settings, with a UK keyboard, and UEXT : serial, I2C, SPI and pins.
+- 28th December 2026 : `control.py` is the common one, and types characters, not keys, so it is quick, and right for any keyboard. That showed that one event in 21 was lost when many came together. It was put right.

@@ -78,6 +78,13 @@ void COMUpdate(void);
 APIX char *COMPlatformName(void);
 APIX int COMArgumentCount(void);                                                    // The command line (in the runtime;
 APIX char *COMArgument(int n);                                                      // none on the board) : argv[1] on.
+#ifdef RUNTIME
+#define IN_PSRAM
+#else
+#include "esp_attr.h"
+#define IN_PSRAM            EXT_RAM_BSS_ATTR                                        // For what is big, and isn't wanted quickly : there is hardly any
+#endif                                                                              // internal RAM left
+
 APIX void COMSerialWrite(uint8_t byte);                                             // The serial link (on the board, the
 APIX int COMSerialRead(void);                                                       // USB-C port the log uses) : next byte, or -1.
 APIX void COMSerialWriteBlock(const uint8_t *data,int count);                       // Bytes, waiting for room (up to a second).
