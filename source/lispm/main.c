@@ -55,7 +55,7 @@ static bool _FirstWorld(void) { return KERLoadWorldFrom(world,worldEnd - world);
 
 static bool _LoadWorld(bool isFirst) {
     char name[500];
-    snprintf(name,sizeof(name),"%s/lispm/world",STGFolder());
+    snprintf(name,sizeof(name),"%s/lisp-machine/world",STGFolder());
     KERSetStorage(STGFolder());
     if (STGIsAvailable()) FSCreateDirectory("/lisp-machine");                              // (It may be there already)
     return (!isFirst && KERLoadWorld(name)) || _FirstWorld();
@@ -66,7 +66,7 @@ static bool _LoadWorld(bool isFirst) {
  */
 static void _SetDisplay(void) {
     char name[500],text[1000],size[12];
-    snprintf(name,sizeof(name),"%s/lispm/settings",STGFolder());
+    snprintf(name,sizeof(name),"%s/lisp-machine/settings",STGFolder());
     FILE *f = STGIsAvailable() ? fopen(name,"rb") : NULL;
     if (f == NULL) return;
     text[fread(text,1,sizeof(text) - 1,f)] = '\0';

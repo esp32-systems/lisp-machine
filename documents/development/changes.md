@@ -1,7 +1,8 @@
 # What changed
 
-## 28th December 2026 : version 1.2
+## 29th December 2026 : version 1.2
 
+- **The display's size and the saved world are found again.** They are kept in `/lisp-machine`, and were still looked for in `/lispm`.
 - **On the SD card, everything is in `/lisp-machine`.** It was `/lispm`. Move yours, or it won't find them.
 
 ## 28th December 2026 : version 1.1
