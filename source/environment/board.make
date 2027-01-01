@@ -58,4 +58,8 @@ all: upload serial
 
 .PHONY: prepare compile upload serial clean all
 
-include $(BUILDENVDIR)emulator.make
+#
+#       (It is worked out from the last makefile read, so before the shared ones are.)
+#
+ROOTDIR := $(ROOTDIR)
+include $(ROOTDIR)shared/environment/emulator.make
