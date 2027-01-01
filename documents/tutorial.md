@@ -317,14 +317,14 @@ The next time that it is switched on it starts from there. `usage.md` says how t
 
 A program can also be a file, which you can write on the PC with any editor, and send to the card :
 
-    source/scripts/control.py put book.lisp /lisp-machine/book.lisp
+    source/scripts/control.py put book.lisp /software/lisp-machine/book.lisp
 
 `load` reads it, as if you had typed it. Here one is written from Lisp, and loaded.
 
 ```lisp
-> (write-file "/lisp-machine/cube.lisp" "(defun cube (n) (* n n n))")
-"/lisp-machine/cube.lisp"
-> (load "/lisp-machine/cube.lisp")
+> (write-file "/software/lisp-machine/cube.lisp" "(defun cube (n) (* n n n))")
+"/software/lisp-machine/cube.lisp"
+> (load "/software/lisp-machine/cube.lisp")
 T
 > (cube 3)
 27
@@ -333,10 +333,10 @@ T
 Data can go in a file as well. `print` writes something so that `read` can read it again.
 
 ```lisp
-> (with-open-file (s "/lisp-machine/people" :direction :output)
+> (with-open-file (s "/software/lisp-machine/people" :direction :output)
     (print '(("Ada" 1815) ("Grace" 1906)) s))
 (("Ada" 1815) ("Grace" 1906))
-> (with-open-file (s "/lisp-machine/people")
+> (with-open-file (s "/software/lisp-machine/people")
     (cadr (assoc "Grace" (read s) :test #'equal)))
 1906
 ```

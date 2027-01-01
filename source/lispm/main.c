@@ -57,7 +57,7 @@ static bool _LoadWorld(bool isFirst) {
     char name[500];
     snprintf(name,sizeof(name),"%s/lisp-machine/world",STGFolder());
     KERSetStorage(STGFolder());
-    if (STGIsAvailable()) FSCreateDirectory("/lisp-machine");                              // (It may be there already)
+    if (STGIsAvailable()) FSCreateDirectory("/software"),FSCreateDirectory("/software/lisp-machine"); // (It may be there already)
     return (!isFirst && KERLoadWorld(name)) || _FirstWorld();
 }
 

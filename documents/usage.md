@@ -35,11 +35,11 @@ It starts with a listener in a window. **Print Screen**, or the right button on 
 
 The main menu has a listener, the editor, the files on the storage, what went wrong last, settings, and "Save the world". `add-to-menu` puts your own programs there.
 
-**Settings** are the volume, the keyboard (US or UK), the colours, the time zone, and the display's size, which is used from the next start. They are in `/lisp-machine/settings`. If the display can't be seen after changing its size, delete that file.
+**Settings** are the volume, the keyboard (US or UK), the colours, the time zone, and the display's size, which is used from the next start. They are in `/software/lisp-machine/settings`. If the display can't be seen after changing its size, delete that file.
 
 ## The editor
 
-`(edit "/lisp-machine/program.lisp")` edits a file, and `(edit 'name)` a function that you wrote. `(edit)` is an empty one.
+`(edit "/software/lisp-machine/program.lisp")` edits a file, and `(edit 'name)` a function that you wrote. `(edit)` is an empty one.
 
 | | | | |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ F6 shows where the last error was, and Ctrl C stops what is running.
 
 `control.py -r type '(+ 1 2)\n'` types it for you, on the PC version started with `-control`.
 
-`(save-world)` saves everything as `/lisp-machine/world` on the storage, and the machine starts with that from then on. `-first` starts with the original one. **After a new version is put on the board, the saved world is still the old one**, with the old library. Move `/lisp-machine/world` out of the way with `control.py mv` to get the new one. Keep your own programs in files, which `load` will bring into it. A new file is written before the old one goes, so a power cut doesn't lose both.
+`(save-world)` saves everything as `/software/lisp-machine/world` on the storage, and the machine starts with that from then on. `-first` starts with the original one. **After a new version is put on the board, the saved world is still the old one**, with the old library. Move `/software/lisp-machine/world` out of the way with `control.py mv` to get the new one. Keep your own programs in files, which `load` will bring into it. A new file is written before the old one goes, so a power cut doesn't lose both.
 
 ## The launcher
 

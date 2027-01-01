@@ -13,7 +13,7 @@ How to get at the machine from Lisp, at Lisp from the PC, and how to add to both
 | `(eval form)` | Compile and run a form |
 | `(compile nil '(lambda ...))` | Make a function from a list |
 | `(report condition)` | An error, as text |
-| `(save-world)`, `(save-world name)` | Save everything. `/lisp-machine/world` is what the machine starts with |
+| `(save-world)`, `(save-world name)` | Save everything. `/software/lisp-machine/world` is what the machine starts with |
 | `(documentation 'car)`, `(describe 'car)`, `(apropos "string")` | What the machine knows about itself |
 
 Text on the screen, and what is typed, are Common Lisp's : `print`, `princ`, `format`, `read-line`, `read`, `y-or-n-p`.
@@ -29,17 +29,17 @@ Text on the screen, and what is typed, are Common Lisp's : `print`, `princ`, `fo
 | `(make-directory folder)` | |
 | `(make-function-stream name :writer f :reader g)` | A stream that is whatever you like |
 
-A name that starts with `/` is on the storage : the board's SD card, or the PC's `-storage` directory. The card is shared with other systems, so keep to `/lisp-machine`.
+A name that starts with `/` is on the storage : the board's SD card, or the PC's `-storage` directory. The card is shared with other systems, so keep to `/software/lisp-machine`.
 
 ```lisp
-> (write-file "/lisp-machine/note" "Remember the milk")
-"/lisp-machine/note"
-> (read-file "/lisp-machine/note")
+> (write-file "/software/lisp-machine/note" "Remember the milk")
+"/software/lisp-machine/note"
+> (read-file "/software/lisp-machine/note")
 "Remember the milk"
-> (length (read-file "/lisp-machine/note"))
+> (length (read-file "/software/lisp-machine/note"))
 17
-> (read-file "/lisp-machine/nothing")
-Error : there is no such file "/lisp-machine/nothing"
+> (read-file "/software/lisp-machine/nothing")
+Error : there is no such file "/software/lisp-machine/nothing"
 > (eval (read-from-string "(+ 1 2)"))
 3
 > (funcall (compile nil '(lambda (x) (* x 2))) 21)
@@ -155,7 +155,7 @@ So this is a window to draw in with the mouse :
 
 ## Settings
 
-`(setting :volume)` is one, and `(change-setting :volume 50)` changes it. They are kept in `/lisp-machine/settings`, and not in the world. Your programs can keep things there too, under names of their own.
+`(setting :volume)` is one, and `(change-setting :volume 50)` changes it. They are kept in `/software/lisp-machine/settings`, and not in the world. Your programs can keep things there too, under names of their own.
 
 | | |
 | --- | --- |
@@ -225,10 +225,10 @@ A thread has its own bindings of special variables, so what `let` does to one is
 
 | Command | |
 | --- | --- |
-| `load program.lisp` | Send a file to `/lisp-machine`, and load it |
+| `load program.lisp` | Send a file to `/software/lisp-machine`, and load it |
 | `type '(+ 1 2)\n'` | Type it. `type @file` types what is in a file |
-| `put program.lisp /lisp-machine/program.lisp` | Send a file |
-| `get /lisp-machine/world mine.world` | Fetch one. A world from the board opens on the PC, and the other way round |
+| `put program.lisp /software/lisp-machine/program.lisp` | Send a file |
+| `get /software/lisp-machine/world mine.world` | Fetch one. A world from the board opens on the PC, and the other way round |
 | `shot picture.png` | Save the picture |
 
 So this sends a program to the board and runs it :
