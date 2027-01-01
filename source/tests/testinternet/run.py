@@ -62,21 +62,21 @@ TESTS[3] = (TESTS[3][0],"({0} {1})".format(len(BIG),n))
 
 wrong = 0
 with tempfile.TemporaryDirectory() as storage:
-    os.mkdir(os.path.join(storage,"lisp-machine"))
+    os.makedirs(os.path.join(storage,"software/lisp-machine"))
     program = "".join('(let ((v (handler-case {0} (error (c) (report c))))) (with-open-file (s "/software/lisp-machine/{1}" :direction :output) (prin1 v s)))\n'.format(f,i) for i,(f,_) in enumerate(TESTS))
     program += '(with-open-file (s "/software/lisp-machine/time" :direction :output) (print (get-universal-time) s) (print (multiple-value-list (date-and-time)) s))\n'
-    open(os.path.join(storage,"lisp-machine","test.lisp"),"w").write(program)
+    open(os.path.join(storage,"software/lisp-machine","test.lisp"),"w").write(program)
     environment = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy")
     machine = subprocess.Popen([os.path.join(top,"build","lispm"),"-headless","-first","-storage",storage,"-control","6731"],env = environment,stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL)
     try:
         time.sleep(2)
         subprocess.run([sys.executable,os.path.join(top,"source","scripts","control.py"),"--port","tcp:localhost:6731","type",'(load "/software/lisp-machine/test.lisp")\\n'],check = True)
-        last = os.path.join(storage,"lisp-machine","time")
+        last = os.path.join(storage,"software/lisp-machine","time")
         for i in range(400):
             if os.path.exists(last) and os.path.getsize(last) > 10: break
             time.sleep(0.1)
         for i,(form,right) in enumerate(TESTS):
-            name = os.path.join(storage,"lisp-machine",str(i))
+            name = os.path.join(storage,"software/lisp-machine",str(i))
             got = open(name,encoding = "latin-1").read() if os.path.exists(name) else "(nothing)"
             if got != right: wrong += 1;print("Wrong : {0}\n   {1!r}\n   and should be {2!r}".format(form,got,right))
         text = open(last).read().split("\n") if os.path.exists(last) else ["","0",""]

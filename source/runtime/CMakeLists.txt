@@ -42,9 +42,29 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 #
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/components)
+#
+#       The parts that all the emulators share are a submodule, source/shared. It is fetched if the
+#       clone was made without it. Its systems directory has the display, USB and so on, and parts the
+#       chips. One that is in components here as well is used from here.
+#
+set(SHARED_DIR ${ROOTDIR}/shared/systems)
+set(PARTS_DIR ${SHARED_DIR}/../parts)
+if (NOT EXISTS ${SHARED_DIR}/common)
+    execute_process(COMMAND git submodule update --init source/shared WORKING_DIRECTORY ${ROOTDIR}/..)
+    if (NOT EXISTS ${SHARED_DIR}/common)
+        message(FATAL_ERROR "source/shared is empty : git submodule update --init")
+    endif()
+endif()
+
 include_directories(${LIBDIR}/include)
 foreach(part common display blitter usb keyboard hid sound uext storage network riscv kernel control)
-    include_directories(${LIBDIR}/${part}/include)
+    if (EXISTS ${LIBDIR}/${part})
+        include_directories(${LIBDIR}/${part}/include)
+    elseif (EXISTS ${SHARED_DIR}/${part})
+        include_directories(${SHARED_DIR}/${part}/include)
+    else()
+        include_directories(${PARTS_DIR}/${part}/include)
+    endif()
 endforeach()
 
 find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3)
@@ -82,7 +102,7 @@ include_directories(${CMAKE_BINARY_DIR}/generated)
 
 file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/common/src/font.c"
-    "${LIBDIR}/keyboard/src/*.c"
+    "${SHARED_DIR}/keyboard/src/*.c"
     "${LIBDIR}/hid/src/*.c"
     "${LIBDIR}/blitter/src/*.c"
     "${LIBDIR}/riscv/src/*.c"
