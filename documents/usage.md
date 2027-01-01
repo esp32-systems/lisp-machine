@@ -14,6 +14,8 @@ It starts with a listener in a window. **Print Screen**, or the right button on 
 
 | | |
 | --- | --- |
+| `<file>` | Start this file, from anywhere on the PC. It can be before or after the options |
+| `-start <file>` | Start one that is on the storage |
 | `-display <mode>` | The display's size : `1024x768`. It is `1280x720` if not given. The PC takes any size. The board can be 1280 x 720 or 1024 x 768 |
 | `-storage <dir>` | The directory used as the SD card |
 | `-headless`, `-control [port]` | No window, and the link for `control.py` |
