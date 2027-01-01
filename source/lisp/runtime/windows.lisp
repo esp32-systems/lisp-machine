@@ -576,13 +576,13 @@
 (defvar *keyboard* '("abcdefghijklmnopqrstuvwxyz1234567890" "ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()"
                      "-=[]\\#;'`,./" "_+{}|~:\"~<>?"))
 
-;;; The names of the other keys, by their USB codes.
+;;; The names of the other keys, by their USB codes. (165 isn't a key's : it is Ctrl-F11, for the menu. KEY_MENU, in usb_keycodes.h)
 (defvar *key-names* '((40 . #\Newline) (41 . #\Escape) (42 . #\Backspace) (43 . #\Tab) (44 . #\Space) (58 . :f1) (59 . :f2) (60 . :f3)
                       (61 . :f4) (62 . :f5) (63 . :f6) (64 . :f7) (65 . :f8) (66 . :f9) (67 . :f10) (68 . :f11) (69 . :f12)
                       (70 . :print-screen) (71 . :scroll-lock) (72 . :pause) (73 . :insert) (74 . :home) (75 . :page-up) (76 . :delete)
                       (77 . :end) (78 . :page-down) (79 . :right) (80 . :left) (81 . :down) (82 . :up)
                       (84 . #\/) (85 . #\*) (86 . #\-) (87 . #\+) (88 . #\Newline) (89 . #\1) (90 . #\2) (91 . #\3) (92 . #\4)
-                      (93 . #\5) (94 . #\6) (95 . #\7) (96 . #\8) (97 . #\9) (98 . #\0) (99 . #\.)))
+                      (93 . #\5) (94 . #\6) (95 . #\7) (96 . #\8) (97 . #\9) (98 . #\0) (99 . #\.) (165 . :menu)))
 
 ;;; What a key gives.
 ;;;
@@ -604,7 +604,7 @@
   (if (= code 57) (setq *caps-lock* (not *caps-lock*))
       (let ((key (if (>= code 256) (code-char (- code 256)) (%key code)))) ; (control.py types characters, not keys)
         (cond ((null key) nil)
-              ((eq key :print-screen) (show-menu *main-menu* 20 20))
+              ((eq key :menu) (show-menu *main-menu* 20 20))
               ((and *alt* (eq key #\Tab)) (when (cdr *windows*) (raise-window (car (last *windows*)))))
               (*windows* (key-typed (car *windows*) key))))))
 

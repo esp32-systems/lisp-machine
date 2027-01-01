@@ -62,8 +62,10 @@ jobs:
         run: |
           mkdir -p out && cp build/lispm build/lispm.world LICENSE NOTICE documents/*.md out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
+          cp source/shared/scripts/control.py source/scripts/machine.py out/
           patchelf --set-rpath '$ORIGIN' out/lispm
           out/lispm --help
+          python3 -B out/control.py -h >/dev/null
           tar czf lispm-linux.tar.gz --transform 's,^out,lispm,' out
       - uses: actions/upload-artifact@v7
         with: { name: lispm-linux, path: lispm-linux.tar.gz, if-no-files-found: error }
@@ -80,6 +82,7 @@ jobs:
         run: |
           make -C source/lispm windows
           cp build/lispm.world LICENSE NOTICE documents/*.md build/windows/
+          cp source/shared/scripts/control.py source/scripts/machine.py build/windows/
       - uses: actions/upload-artifact@v7
         with: { name: lispm-windows, path: build/windows, if-no-files-found: error }
 
@@ -93,7 +96,7 @@ jobs:
       - name: It starts
         shell: bash
         run: |
-          cd lispm && ./lispm.exe --help
+          cd lispm && ./lispm.exe --help && python -X utf8 -B control.py -h >/dev/null
           mkdir card && ./lispm.exe -storage card -headless -frames 100 -screenshot out.ppm >log.txt 2>&1 || true
           cat log.txt && grep "Lisp machine started" log.txt && test -s out.ppm
 

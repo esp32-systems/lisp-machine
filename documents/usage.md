@@ -2,7 +2,7 @@
 
 **New to it ? Start it, and then follow [the tutorial](tutorial.md).** This page is about starting it, and its options.
 
-It starts with a listener in a window. **Print Screen**, or the right button on the desktop, shows the main menu.
+It starts with a listener in a window. **Ctrl-F11**, or the right button on the desktop, shows the main menu.
 
 | Command | In | |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ It starts with a listener in a window. **Print Screen**, or the right button on 
 | `-frames <n>`, `-screenshot <file>` | Stop after so many frames, and save the picture |
 | `-uart` | UEXT's serial port, as TCP port 6511 |
 
-`source/scripts/control.py` copies files, types, moves the mouse and saves the picture : [control.md](control.md).
+`source/scripts/control.py` copies files, types, moves the mouse and saves the picture : [control.md](control.md). In the Windows and Linux downloads it is beside the emulator, as `control.py`, and needs Python 3.
 
 ## Windows
 
@@ -31,7 +31,7 @@ It starts with a listener in a window. **Print Screen**, or the right button on 
 | Pull a title, or the corner at the bottom right | Move a window, or change its size |
 | The right button on a title | Close it, put it at the back, or make it as big as the display |
 | The right button in a window | Its own menu |
-| Print Screen, or the right button on the desktop | The main menu. The arrow keys and Enter work in menus too |
+| Ctrl-F11, or the right button on the desktop | The main menu. The arrow keys and Enter work in menus too |
 | Alt and Tab | The next window |
 | The wheel | Go up and down |
 

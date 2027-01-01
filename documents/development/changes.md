@@ -1,7 +1,11 @@
 # What changed
 
-## 29th December 2026 : version 1.2
+## 1st January 2027 : version 1.2
 
+- **Ctrl-F11 opens the menu**, and closes it. It was Print Screen, which Windows and Linux use for a picture of the screen. Print Screen is now an ordinary key.
+- **The Windows and Linux downloads have `control.py`**, which works the emulator from a script or the command line. It needs Python 3. `control.md` has its commands.
+- `install.md` explains the launcher, and that the Lisp machine is too big for it.
+- A world that was saved with an older version still has Print Screen for the menu. `usage.md` says how to get the new one.
 - **The display's size and the saved world are found again.** They are kept in `/lisp-machine`, and were still looked for in `/lispm`.
 - **On the SD card, everything is in `/lisp-machine`.** It was `/lispm`. Move yours, or it won't find them.
 

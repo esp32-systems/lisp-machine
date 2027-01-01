@@ -28,6 +28,10 @@ If you build it yourself, the file is `source/lispm/build/board/p4/firmware.fact
 
 An SD card isn't needed to start it, but your files, your settings and a saved world are kept on one. They go in a folder called `lisp-machine`, which it makes.
 
+### The launcher
+
+The launcher is a separate program that keeps seven emulators on the board. **The Lisp machine doesn't work with it**, as it is too big for one of its slots. `lispm-board.bin` replaces the launcher, if the board has it. To go back to the launcher, put its own file on the board again : https://github.com/esp32-systems/loader/releases/latest
+
 ### If it doesn't work
 
 **esptool can't find the board.** Check that the cable is in the USB-C socket, and that it isn't a cable that only charges. If it still fails, tell esptool which port to use, by putting `--port COM3` (or whichever it is) before `write-flash`. On Windows, Device Manager shows this under "Ports".

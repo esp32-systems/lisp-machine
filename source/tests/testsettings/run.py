@@ -26,7 +26,7 @@ try:
     m.Check("a US keyboard",m.Value("(shifted t)"),"(#\\@ #\\\" 36 12)")
     m.Run("(change-setting :keyboard :uk)")
     m.Check("a UK keyboard",m.Value("(shifted t)"),"(#\\\" #\\@ 36 12)")
-    m.Control("key","print")                                                    # By the menu : Settings, then Volume, then 30
+    m.Control("key","ctrl+f11")                                                    # By the menu : Settings, then Volume, then 30
     m.Control("key","down","down","down","down","down","enter")
     m.Control("key","down","enter")
     m.Control("key","down","down","enter")

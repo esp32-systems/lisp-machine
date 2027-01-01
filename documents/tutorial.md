@@ -345,7 +345,7 @@ Files are the better way for anything that you want to keep for a long time, or 
 
 ## 14. Windows
 
-All of this has been in one window, the listener. The machine has more, and Print Screen shows its menu.
+All of this has been in one window, the listener. The machine has more, and Ctrl-F11 shows its menu.
 
 1. Choose "Editor". Type the function below. Tab puts a line where it should start.
 2. Press Ctrl E, with the caret in it. That runs it, so `clock-text` is there now.
